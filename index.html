@@ -2,612 +2,772 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Календарь дней с циферблатом и Восточным гороскопом</title>
-
-    <link rel="icon" type="image/x-icon" href="./favicon.ico">
-    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="./android-icon-192x192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-180x180.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>График смен — Калькулятор Зарплаты (Фиксированный)</title>
+    <link rel="icon" href="favicon.ico" sizes="any">
+    <link rel="icon" href="android-icon-192x192.png" sizes="192x192">
+    <link rel="icon" href="android-icon-512x512.png" sizes="512x512">
+    <link rel="apple-touch-icon" href="apple-touch-icon-180x180.png">
 
     <style>
         :root {
-            --orange: #FF6800;
-            --aqua: #00FFFF;
-            --yellow: #FFFF00;
-            --red: #FF0000;
-            --aquamarine: #7FFFD4;
-            --gold: #008080;
-            --black: #000000;
-            --blue: #0000FF;
-            --bg: #f7f8fb;
-            --card: #ffffff;
-            --muted: #6b7280;
-            --text: #111827;
-            --accent: #0ea5e9;
-            --day: #ffffff;
-            --day-border: rgba(17, 24, 39, 0.12);
-            --shadow: 0 10px 24px rgba(17, 24, 39, 0.08);
-            --sea-light: #00ff0d;
-            --sea-dark: #00ff0d;
+            --g1: #ff007a;
+            --g2: #ffbf00;
+            --g3: #00d4ff;
+            --g4: #7cff00;
+            --card: rgba(255, 255, 255, 0.16);
+            --card-border: rgba(255, 255, 255, 0.35);
+            --text-dark: #111;
+            --text-light: #fff;
+            --highlight-pay: #0056b3;
         }
 
-        .calendars-wrapper,
-        .calendar,
-        .cal-grid,
-        .day {
-            touch-action: pan-y;
+        * {
+            -webkit-tap-highlight-color: transparent;
         }
 
-        html,
         body {
-            height: 100%;
             margin: 0;
-            background: var(--bg);
-            color: var(--text);
-            font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+            color: var(--text-light);
+            background-size: 400% 400%;
+            animation: gradientShift 10s ease infinite;
+            transition: background 2s ease;
+            overflow-x: hidden;
         }
 
-        .page {
-            max-width: 1120px;
-            margin: 24px auto;
-            padding: 0 16px;
-            grid-template-columns: 1fr 1fr;
+        body.winter {
+            background: linear-gradient(-45deg, #1e3c72, #2a5298, #6dd5fa, #ffffff);
+        }
+
+        body {
+            transition: background-color 0.6s ease, color 0.6s ease;
+        }
+
+        body.night {
+            background-color: #0b0f1a;
+            color: #d6e1ff;
+        }
+
+        body.night .toggle-btn {
+            background: #1a1f2b;
+            color: #ffe680;
+            text-shadow: 0 0 6px rgba(255, 230, 128, 0.8);
+        }
+
+        body.night .toggle-btn {
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.4);
+        }
+
+        body.night .result-box,
+        body.night .input-container,
+        body.night .summary {
+            box-shadow: 0 0 18px rgba(120, 160, 255, 0.25);
+            transition: box-shadow 0.6s ease;
+        }
+
+        #night-stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            background: transparent;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+
+        body.night #night-stars {
+            opacity: 1;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+
+            0%,
+            100% {
+                opacity: 0.2;
+            }
+
+            50% {
+                opacity: 1;
+            }
+        }
+
+        #moon {
+            position: fixed;
+            top: 10%;
+            left: -10%;
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #fff8cc, #e6d98c);
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(255, 240, 180, 0.6);
+            opacity: 0;
+            transition: opacity 1s ease;
+            animation: moonMove 40s linear infinite;
+            pointer-events: none;
+            z-index: 2;
+
+        }
+
+        body.night #moon {
+            opacity: 1;
+
+        }
+
+        @keyframes moonMove {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(120vw);
+            }
+        }
+
+        .readable-text {
+            color: #1a1a1a;
+
+        }
+
+        body.night .readable-text {
+            color: #e8eeff;
+            text-shadow: 0 0 4px rgba(255, 255, 255, 0.25);
+        }
+
+        .hint-text {
+            color: #1a1a1a;
+            font-weight: 500;
+
+        }
+
+        body.night .hint-text {
+            color: #e8eeff;
+            text-shadow: 0 0 4px rgba(255, 255, 255, 0.25);
+
+        }
+
+        body.spring {
+            background: linear-gradient(-45deg, #00c853, #64dd17, #aeea00, #ffea00);
+        }
+
+        body.summer {
+            background: linear-gradient(-45deg, #0077ff, #00c8ff, #00ff88, #f7ff00);
+        }
+
+        body.autumn {
+            background: linear-gradient(-45deg, #eb3349, #f45c43, #ff8c00, #ffd700);
+        }
+
+        body.night {
+            background: linear-gradient(-45deg, #0a0a1a, #111133, #000000, #1a1a2e);
+            animation: gradientShift 12s ease infinite;
+        }
+
+        .ground-overlay {
+            position: fixed;
+            bottom: -10px;
+            left: 0;
+            width: 100%;
+            height: 60px;
+            z-index: 1;
+            pointer-events: none;
+            transition: opacity 1s;
+            opacity: 0;
+        }
+
+        body.winter .ground-overlay {
+            background: #fff;
+            box-shadow: 0 -15px 50px 20px #fff;
+            border-radius: 50% 50% 0 0 / 20px 20px 0 0;
+            opacity: 1;
+        }
+
+        #particles-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .season-selector {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .gear-btn {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            color: white;
+            font-size: 20px;
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: transform 0.3s, box-shadow 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gear-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+        }
+
+        #gearBtn:hover {
+            transform: rotate(90deg);
+        }
+
+        .season-menu {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            padding: 10px;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            z-index: 1002;
+        }
+
+        .season-menu button {
+            border: none;
+            background: #f0f0f0;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            color: #111;
+            white-space: nowrap;
+            transition: background 0.2s;
+        }
+
+        .season-menu button:hover {
+            background: #e0e0e0;
+        }
+
+        @keyframes gradientShift {
+            0% {
+                background-position: 0% 50%
+            }
+
+            50% {
+                background-position: 100% 50%
+            }
+
+            100% {
+                background-position: 0% 50%
+            }
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 24px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .live-clock {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 20px;
+            border-radius: 16px;
+            backdrop-filter: blur(8px);
+            background: var(--card);
+            border: 1px solid var(--card-border);
+        }
+
+        .live-clock h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .clock-value {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .panel {
+            margin-top: 16px;
+            padding: 18px;
+            border-radius: 16px;
+            backdrop-filter: blur(8px);
+            background: var(--card);
+            border: 1px solid var(--card-border);
+        }
+
+        .panel h2 {
+            margin: 0 0 12px;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .grid {
             display: grid;
-            gap: 20px;
-            align-items: start;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px 16px;
         }
 
-        .top {
-            grid-column: 1 / -1;
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field label {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .field input,
+        .field select {
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--text-dark);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s ease-in-out;
+        }
+
+        #salaryPerShift {
+            cursor: default;
+        }
+
+        .field-tooltip {
+            position: relative;
+        }
+
+        @media (min-width: 481px) {
+            .field-tooltip:hover::before {
+                content: "Это поле рассчитывается автоматически и не подлежит редактированию";
+                position: absolute;
+                bottom: 100%;
+                left: 50%;
+                transform: translateX(-50%) translateY(-8px);
+                padding: 8px 12px;
+                border-radius: 8px;
+                z-index: 1000;
+                background-color: #fff;
+                color: Red;
+                border: 2px solid Red;
+                font-size: 16px;
+                font-weight: 700;
+                white-space: nowrap;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+                pointer-events: none;
+                display: block;
+            }
+
+            .field-tooltip.active::before {
+                display: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .field-tooltip:hover::before {
+                display: none !important;
+            }
+
+            .field-tooltip.active::before {
+                content: "Это поле рассчитывается автоматически и не подлежит редактированию";
+                display: block !important;
+                position: absolute;
+                bottom: 96%;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 200px;
+                padding: 10px;
+                background-color: #fff;
+                color: Red;
+                border: 2px solid Red;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 700;
+                text-align: center;
+                z-index: 10000;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            }
+
+            #salaryPerShift {
+                pointer-events: none;
+            }
+        }
+
+        .actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-weight: 800;
+            color: var(--text-dark);
+            background: #fff;
+            transition: transform 0.08s ease, box-shadow 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn.primary {
+            background: #ffd400;
+        }
+
+        .stats {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px 16px;
+        }
+
+        .stat-card {
+            padding: 12px;
+            border-radius: 12px;
+            backdrop-filter: blur(8px);
+            background: var(--card);
+            border: 1px solid var(--card-border);
+        }
+
+        .stat-card .label {
+            font-size: 13px;
+            opacity: 0.95;
+        }
+
+        .stat-card .value {
+            font-size: 20px;
+            font-weight: 900;
+        }
+
+        .pay-highlight {
+            border: 2px solid var(--highlight-pay);
+        }
+
+        .pay-highlight .value {
+            color: var(--highlight-pay);
+        }
+
+        .calendar {
+            margin-top: 16px;
+            padding: 16px;
+            border-radius: 16px;
+            backdrop-filter: blur(8px);
+            background: var(--card);
+            border: 1px solid var(--card-border);
+        }
+
+        .cal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .cal-title {
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .cal-stats {
+            font-size: 14px;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .cal-weekday {
+            text-align: center;
+            font-weight: 800;
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .day {
+            min-height: 64px;
+            border-radius: 10px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .day-number {
+            font-weight: 900;
+        }
+
+        .badge {
+            margin-top: 6px;
+            font-size: 12px;
+            font-weight: 800;
+            border-radius: 8px;
+            padding: 4px 6px;
+            display: inline-block;
+            color: #111;
+            background: #7cff00;
+            line-height: 1;
+        }
+
+        .rest {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .shift {
+            border-color: #00d4ff;
+        }
+
+        .night .badge {
+            background: #00d4ff;
+            color: #111;
+        }
+
+        .pay-day {
+            border-color: var(--highlight-pay) !important;
+        }
+
+        .pay-day::after {
+            content: '💰';
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            font-size: 16px;
+        }
+
+        .note {
+            color: #03251a !important;
+        }
+
+        .hint-text {
+            color: #2F4F4F !important;
+            text-shadow: 0px 1px 2px rgba(0, 0, 0, 0.25);
+
+        }
+
+        body.night .hint-text {
+            color: #e8eeff !important;
+            text-shadow: 0 0 4px rgba(255, 255, 255, 0.25),
+                0 0 10px rgba(255, 255, 255, 0.15);
+
+        }
+
+        .label,
+        .value {
+            color: #6f00ff !important;
+            text-shadow: 0 0 3px rgb(255, 255, 255),
+                0 0 6px rgba(255, 255, 255, 0.9),
+                0 0 10px rgba(255, 255, 255, 0.8);
+
+        }
+
+        body.night .label,
+        body.night .value {
+            color: #ffe680 !important;
+            text-shadow: 0 0 4px rgba(255, 230, 128, 0.9),
+                0 0 8px rgba(255, 230, 128, 0.7),
+                0 0 14px rgba(255, 230, 128, 0.5);
+
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            appearance: none;
+            margin: 0;
+        }
+
+        @media (max-width: 480px) {
+
+            .cal-grid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                gap: 1px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box;
+            }
+
+            .day {
+                padding: 2px !important;
+                min-height: 30px !important;
+                box-sizing: border-box !important;
+            }
+
+            .day-number {
+                font-size: 9px !important;
+                font-weight: 700 !important;
+                line-height: 1 !important;
+            }
+
+            .badge {
+                font-size: 6px !important;
+                padding: 1px 2px !important;
+                line-height: 1 !important;
+                white-space: nowrap !important;
+            }
+
+            .cal-weekday {
+                font-size: 8px !important;
+                line-height: 1 !important;
+            }
+
+            .cal-title {
+                font-size: 14px !important;
+            }
+
+            .cal-stats {
+                font-size: 9px !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+
+            .cal-grid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                gap: 1px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box;
+            }
+
+            .day {
+                padding: 2px !important;
+                min-height: 30px !important;
+                box-sizing: border-box !important;
+            }
+
+            .day-number {
+                font-size: 9px !important;
+                font-weight: 700 !important;
+                line-height: 1 !important;
+            }
+
+            .badge {
+                font-size: 6px !important;
+                padding: 1px 2px !important;
+                line-height: 1 !important;
+                white-space: nowrap !important;
+            }
+
+            .cal-weekday {
+                font-size: 8px !important;
+                line-height: 1 !important;
+            }
+
+            .cal-title {
+                font-size: 14px !important;
+            }
+
+            .cal-stats {
+                font-size: 9px !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .cal-grid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                gap: 1px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box;
+            }
+
+            .day {
+                padding: 2px !important;
+                min-height: 30px !important;
+                box-sizing: border-box !important;
+            }
+
+            .pay-day::after {
+                font-size: 10px !important;
+                top: 1px !important;
+                right: 1px !important;
+            }
+
+            .day-number {
+                font-size: 9px !important;
+                font-weight: 700 !important;
+                line-height: 1 !important;
+            }
+
+            .badge {
+                font-size: 6px !important;
+                padding: 1px 2px !important;
+                line-height: 1 !important;
+                white-space: nowrap !important;
+            }
+
+            .cal-weekday {
+                font-size: 8px !important;
+                line-height: 1 !important;
+            }
+
+            .cal-title {
+                font-size: 14px !important;
+            }
+
+            .cal-stats {
+                font-size: 9px !important;
+            }
         }
 
         .glass {
             position: relative;
             overflow: hidden;
             border-radius: 18px;
-            background: linear-gradient(120deg, #ffffff, #f0f4ff);
-            border: 1px solid rgba(17, 24, 39, 0.08);
-            box-shadow: var(--shadow);
-        }
-
-        .glass::before {
-            content: "";
-            position: absolute;
-            inset: -40% -20%;
-            background:
-                radial-gradient(640px 320px at 0% 0%, rgba(255, 183, 77, 0.25) 0%, transparent 60%),
-                radial-gradient(640px 320px at 100% 100%, rgba(56, 189, 248, 0.25) 0%, transparent 60%);
-            animation: glow 18s linear infinite;
-            filter: blur(16px);
-            pointer-events: none;
-        }
-
-        @keyframes glow {
-            0% {
-                transform: translate(0, 0) rotate(0);
-            }
-
-            50% {
-                transform: translate(6%, -4%) rotate(180deg);
-            }
-
-            100% {
-                transform: translate(0, 0) rotate(360deg);
-            }
-        }
-
-        .content {
-            position: relative;
-            padding: 18px;
-        }
-
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-        }
-
-        .left {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .center-title {
-            font-size: 28px;
-            font-weight: 900;
-            text-align: left;
-            flex-grow: 0;
-            margin-left: -80px;
-            white-space: nowrap;
-            background: linear-gradient(120deg, #8A2BE2 0%, #00FFFF 30%, #FF00FF 60%, #32CD32 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            text-shadow: 0 0 10px rgba(138, 43, 226, 0.4);
-            background-size: 300% 100%;
-            animation: gradient-shift 6s linear infinite alternate;
-        }
-
-        @keyframes gradient-shift {
-            0% {
-                background-position: 0% 50%;
-            }
-
-            100% {
-                background-position: 100% 50%;
-            }
-        }
-
-        .chip {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: #11182710;
-            color: #111;
-            border: 1px solid rgba(17, 24, 39, 0.12);
-            border-radius: 8px;
-            padding: 8px 10px;
-            font-weight: 700;
-            box-shadow: var(--shadow);
-        }
-
-        .chip select {
-            appearance: none;
-            border: none;
-            outline: none;
-            background: transparent;
-            color: #111;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .now {
-            font-size: 28px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-        }
-
-        .month-week {
-            font-size: 13px;
-            color: var(--muted);
-        }
-
-        .summary {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-            margin-top: 12px;
-        }
-
-        .card {
-            border-radius: 12px;
-            padding: 14px;
-            background: var(--card);
-            border: 1px solid rgba(17, 24, 39, 0.08);
-            box-shadow: var(--shadow);
-        }
-
-        .label {
-            font-size: 12px;
-            color: var(--muted);
-        }
-
-        .value {
-            font-size: 22px;
-            font-weight: 700;
-            color: var(--accent);
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        #singleDateValue {
-            white-space: nowrap;
-        }
-
-        .calendars-wrapper {
-            display: contents;
-            grid-column: 1 / -1;
-        }
-
-        .calendar {
-            border-radius: 18px;
-            overflow: hidden;
-            background: var(--card);
-            border: 1px solid rgba(17, 24, 39, 0.08);
-            box-shadow: var(--shadow);
-        }
-
-        .cal-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 14px;
-            color: #111;
-            font-weight: 700;
-        }
-
-        .cal-title {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 18px;
-        }
-
-        .nav {
-            display: flex;
-            gap: 8px;
-        }
-
-        .nav button {
-            all: unset;
-            cursor: pointer;
-            background: rgba(17, 24, 39, 0.08);
-            color: #111;
-            padding: 8px 10px;
-            border-radius: 8px;
-            font-weight: 700;
-            transition: transform .08s, background .2s;
-        }
-
-        .nav button:hover {
-            background: rgba(17, 24, 39, 0.12);
-        }
-
-        .nav button:active {
-            transform: scale(0.97);
-        }
-
-        .theme-orange .cal-header {
-            background: var(--aqua);
-            color: var(--text);
-        }
-
-        .theme-yellow .cal-header {
-            background: var(--yellow);
-            color: var(--text);
-        }
-
-        .theme-sea .cal-header {
-            background: linear-gradient(90deg, var(--sea-light), var(--sea-dark));
-            color: var(--text);
-        }
-
-        .cal-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 6px;
-            padding: 12px;
-        }
-
-        .weekday {
-            text-align: center;
-            font-size: 12px;
-            color: var(--muted);
-            padding: 6px 0;
-        }
-
-        .day {
-            user-select: none;
-            text-align: center;
-            padding: 12px 0;
-            border-radius: 10px;
-            cursor: pointer;
-            font-weight: 600;
-            background: var(--day);
-            border: 1px solid var(--day-border);
-            transition: transform .08s, box-shadow .2s, background .2s, color .2s;
-            position: relative;
-            font-size: 14px;
-        }
-
-        .moon-phase {
-            display: none;
-        }
-
-        .day:hover {
-            transform: translateY(-1px);
-            box-shadow: var(--shadow);
-        }
-
-        .day.empty {
-            visibility: hidden;
-            pointer-events: none;
-        }
-
-        .day.weekend {
-            color: var(--text);
-            background: var(--orange);
-            border-color: #D95500;
-            box-shadow: 0 0 0 2px #D95500 inset;
-        }
-
-        .day.holiday {
-            color: #fff;
-            background: var(--red);
-            border-color: #CC0000;
-            box-shadow: 0 0 0 2px #CC0000 inset;
-        }
-
-        .day.today {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
-
-        .day.selected {
-            color: var(--text);
-            background: var(--aquamarine);
-            border-color: #66CCB2;
-            box-shadow: 0 0 0 2px #66CCB2 inset;
-        }
-
-        .legend {
-            grid-column: 1 / -1;
-            font-size: 14px;
-            color: var(--muted);
-            padding: 6px 12px 12px;
-        }
-
-        #calendarSingle {
-            grid-column: 1 / -1;
-        }
-
-        #calendarSingle .summary {
-            grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-        }
-
-        .type-holiday {
-            color: var(--red);
-        }
-
-        .type-weekend {
-            color: var(--orange);
-        }
-
-        .type-working {
-            color: var(--black);
-        }
-
-        .type-none {
-            color: var(--blue);
-        }
-
-        .type-date {
-            color: var(--gold);
-        }
-
-        .type-zodiac {
-            color: #800000;
-            background: none;
-            -webkit-background-clip: unset;
-            background-clip: unset;
-            -webkit-text-fill-color: unset;
-        }
-
-        @media (max-width:900px) {
-            .page {
-                grid-template-columns: 1fr;
-                padding: 0 10px;
-                margin: 10px auto;
-                gap: 10px;
-            }
-
-            .summary {
-                grid-template-columns: 1fr;
-            }
-
-            #calendarSingle .summary {
-                grid-template-columns: 1fr;
-            }
-
-            .topbar {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 10px;
-                padding-bottom: 10px;
-            }
-
-            .left {
-                width: 100%;
-                justify-content: space-between;
-                gap: 5px;
-            }
-
-            .left>div:last-child {
-                text-align: right;
-            }
-
-            .center-title {
-                text-align: center;
-                width: 100%;
-                margin-top: 10px;
-                margin-bottom: 10px;
-                margin-left: 0;
-                flex-grow: 1;
-                font-size: 24px;
-            }
-
-            .now {
-                font-size: 24px;
-            }
-
-            .chip {
-                padding: 6px 8px;
-            }
-
-            .calendars-wrapper {
-                display: flex;
-                overflow-x: hidden;
-                gap: 10px;
-                padding-bottom: 15px;
-            }
-
-            .calendar {
-                min-width: 80vw;
-                flex-shrink: 0;
-            }
-        }
-
-        @media (max-width:400px) {
-            .day {
-                font-size: 13px;
-                padding: 8px 0;
-            }
-
-            .weekday {
-                font-size: 11px;
-            }
-
-            .now {
-                font-size: 20px;
-            }
-
-            .center-title {
-                font-size: 20px;
-            }
-
-            .value {
-                font-size: 18px;
-            }
-
-            .cal-title {
-                font-size: 16px;
-            }
-
-            .calendar {
-                min-width: 90vw;
-            }
-        }
-
-        #customTooltip {
-            position: fixed;
-            z-index: 1000;
-            padding: 8px 12px;
-            border-radius: 8px;
-            background: #ffffff;
-            border: 1px solid rgba(17, 24, 39, 0.15);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-            font-size: 14px;
-            font-weight: 700;
-            white-space: nowrap;
-            pointer-events: none;
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.2s, transform 0.2s, visibility 0.2s;
-            top: 0;
-            left: 0;
-            max-width: 90vw;
-            box-sizing: border-box;
-            color: var(--text);
-        }
-
-        .rainbow-text {
-            background: linear-gradient(90deg,
-                    #FF0000,
-                    #FF7F00,
-                    #FFFF00,
-                    #00FF00,
-                    #0000FF,
-                    #4B0082,
-                    #9400D3);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            color: transparent;
-            animation: rainbow-shift 6s linear infinite;
-            background-size: 600% 100%;
-        }
-
-        @keyframes rainbow-shift {
-            to {
-                background-position: -600% 0;
-            }
-        }
-
-        #customTooltip.show {
-            opacity: 1;
-            visibility: visible;
-        }
-
-        @media (max-width: 480px) {
-
-            .page {
-                display: block;
-                padding: 0 8px;
-                margin: 0;
-            }
-
-            .topbar {
-                flex-direction: column;
-                align-items: flex-start;
-                gap: 8px;
-            }
-
-            .center-title {
-                font-size: 20px;
-                margin: 0;
-                text-align: left;
-            }
-
-            .calendars-wrapper {
-                display: block;
-                overflow: visible;
-                padding: 0;
-            }
-
-            .calendar {
-                width: 100%;
-                margin-bottom: 16px;
-                min-width: unset;
-            }
-
-            .cal-grid {
-                grid-template-columns: repeat(7, 1fr);
-                gap: 3px;
-                padding: 8px;
-                grid-auto-rows: 32px;
-            }
-
-            .day {
-                width: 100%;
-                height: 32px;
-                display: flex;
-                justify-content: center;
-                align-items: center;
-                font-size: 12px;
-                border-radius: 6px;
-                box-sizing: border-box;
-                padding: 0;
-            }
-
-            .weekday {
-                font-size: 11px;
-                padding: 4px 0;
-            }
-
-            .holiday-fire {
-                animation-duration: 3.2s;
-            }
-
-            .freeze-overlay {
-                backdrop-filter: blur(2px);
-            }
-
-            .day:hover {
-                transform: none;
-                box-shadow: none;
-            }
-
-            [data-tooltip]:hover::after {
-                display: none !important;
-            }
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 24px rgba(17, 24, 39, 0.08);
+            backdrop-filter: blur(8px);
         }
 
         .weather-glass {
             grid-column: 1 / -1;
+            margin-top: 16px;
+            padding: 18px;
         }
 
         .weather-header {
@@ -618,19 +778,19 @@
         }
 
         .weather-title {
-            font-size: 20px;
-            font-weight: 900;
+            font-size: 18px;
+            font-weight: 800;
         }
 
         .weather-city-select {
             display: flex;
             align-items: center;
             gap: 8px;
-            background: #11182710;
+            background: rgba(255, 255, 255, 0.92);
             border-radius: 10px;
             padding: 6px 10px;
-            border: 1px solid rgba(17, 24, 39, 0.12);
-            box-shadow: var(--shadow);
+            border: 1px solid var(--card-border);
+            color: var(--text-dark);
         }
 
         .weather-city-select select {
@@ -638,8 +798,9 @@
             border: none;
             outline: none;
             background: transparent;
-            font-weight: 600;
+            font-weight: 700;
             cursor: pointer;
+            color: var(--text-dark);
         }
 
         .weather-main {
@@ -657,6 +818,19 @@
 
         .weather-main-icon {
             font-size: 40px;
+            animation: weatherFloat 5s infinite ease-in-out;
+        }
+
+        @keyframes weatherFloat {
+
+            0%,
+            100% {
+                transform: translateY(0) scale(1);
+            }
+
+            50% {
+                transform: translateY(-5px) scale(1.05);
+            }
         }
 
         .weather-main-temp {
@@ -666,20 +840,42 @@
 
         .weather-main-desc {
             font-size: 14px;
-            color: var(--muted);
+            opacity: 0.9;
         }
 
         .weather-main-extra {
             font-size: 13px;
-            color: var(--muted);
+            opacity: 0.9;
             line-height: 1.4;
             text-align: right;
         }
 
+        .sun-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 6px 0;
+        }
+
+        .sun-group {
+            white-space: nowrap;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .feels-like {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: -2px;
+            margin-bottom: 4px;
+        }
+
         .weather-hourly-title {
             font-size: 16px;
-            font-weight: 700;
-            margin-bottom: 6px;
+            font-weight: 800;
+            margin: 14px 0 8px;
         }
 
         .weather-hourly-scroll {
@@ -698,12 +894,12 @@
             min-width: 70px;
             padding: 8px 6px;
             border-radius: 14px;
-            background: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.9);
             backdrop-filter: blur(8px);
-            border: 1px solid rgba(17, 24, 39, 0.08);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--card-border);
             text-align: center;
             flex-shrink: 0;
+            color: var(--text-dark);
         }
 
         .weather-hour-time {
@@ -725,8 +921,40 @@
 
         .weather-hour-meta {
             font-size: 10px;
-            color: var(--muted);
+            color: #555;
             line-height: 1.2;
+        }
+
+        #hour-nav {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 14px;
+            margin-bottom: 6px;
+            box-sizing: border-box;
+        }
+
+        #hour-nav button {
+            all: unset;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 900;
+            color: #333;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+            transition: 0.2s ease;
+        }
+
+        #hour-nav button:hover {
+            background: rgba(255, 255, 255, 0.8);
         }
 
         @media (max-width: 480px) {
@@ -739,300 +967,11 @@
             .weather-main-extra {
                 text-align: left;
             }
-        }
-
-        #hour-nav button {
-            all: unset;
-            cursor: pointer;
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            backdrop-filter: blur(10px);
-            background: rgba(255, 255, 255, 0.35);
-            border: 1px solid rgba(255, 255, 255, 0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            font-weight: 900;
-            color: #333;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
-            transition: 0.2s;
-        }
-
-        #hour-nav button:hover {
-            background: rgba(255, 255, 255, 0.55);
-        }
-
-        #hour-nav button:active {
-            transform: scale(0.85);
-        }
-
-        #hour-nav {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-top: 18px;
-            margin-bottom: 10px;
-            padding: 0 4px;
-            box-sizing: border-box;
-        }
-
-        #hour-nav button {
-            all: unset;
-            cursor: pointer;
-
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-
-            backdrop-filter: blur(10px);
-            background: rgba(255, 255, 255, 0.35);
-            border: 1px solid rgba(255, 255, 255, 0.5);
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            font-size: 20px;
-            font-weight: 900;
-            line-height: 0;
-
-            color: #333;
-            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
-            transition: 0.2s ease;
-        }
-
-        #hour-nav button:hover {
-            background: rgba(255, 255, 255, 0.55);
-        }
-
-        #hour-nav button:active {
-            transform: scale(0.85);
-        }
-
-        @media (max-width: 600px) {
 
             #hour-nav button,
             #hour-nav .hour-title {
                 display: none;
             }
-
-            #hour-nav {
-                justify-content: center;
-                height: 0;
-                margin: 0;
-                padding: 0;
-            }
-        }
-
-        .feels-like {
-            font-size: 14px;
-            opacity: 0.8;
-            margin-top: -4px;
-            margin-bottom: 4px;
-        }
-
-        .feels-warmer {
-            color: #ff3b3b;
-            font-weight: 700;
-        }
-
-        .feels-colder {
-            color: #3b6aff;
-            font-weight: 700;
-        }
-
-        .feels-same {
-            color: #e6c300;
-            font-weight: 700;
-        }
-
-        #weatherCurrentIcon {
-            display: inline-block;
-            transition: all 1s ease-in-out;
-            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.2));
-        }
-
-        @keyframes weatherFloat {
-            0% {
-                transform: translateY(0) scale(1);
-            }
-
-            50% {
-                transform: translateY(-5px) scale(1.05);
-            }
-
-            100% {
-                transform: translateY(0) scale(1);
-            }
-        }
-
-        #weatherCurrentIcon {
-            animation: weatherFloat 5s infinite ease-in-out;
-        }
-
-        .hourly-item img,
-        .hourly-item div {
-            transition: transform 0.3s ease;
-        }
-
-        .hourly-item:hover img {
-            transform: scale(1.2) rotate(5deg);
-        }
-
-        #musicBtn {
-            position: absolute !important;
-            top: 20px;
-            right: 20px;
-            z-index: 999;
-
-            background: var(--bg-card, white);
-            border: 2px solid GreenYellow;
-            border-radius: 50%;
-            width: 50px;
-            height: 50px;
-            cursor: pointer;
-            font-size: 25px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-            transition: transform 0.2s ease;
-        }
-
-        #musicBtn:active {
-            transform: scale(0.9);
-        }
-
-        @media (max-width: 768px) {
-            #musicBtn {
-                position: absolute !important;
-                top: 20px;
-                left: 50%;
-                right: auto;
-                transform: translateX(-50%);
-                width: 45px;
-                height: 45px;
-                font-size: 20px;
-                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-                -webkit-tap-highlight-color: transparent;
-            }
-
-            #musicBtn:active {
-                transform: translateX(-50%) scale(0.9);
-            }
-        }
-
-        @media (max-width: 480px) {
-            .center-title {
-                display: block !important;
-                text-align: center !important;
-                font-size: 16px !important;
-                width: 100% !important;
-                white-space: nowrap !important;
-                margin-top: 20px !important;
-                margin-bottom: 10px !important;
-                padding: 0 !important;
-                transform: none !important;
-            }
-
-            .center-title * {
-                display: inline !important;
-                vertical-align: middle !important;
-                margin: 0 2px !important;
-                padding: 0 !important;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .center-title {
-                font-size: clamp(18px, 5.5vw, 24px);
-                white-space: normal;
-                padding: 0 10px;
-                line-height: 1.2;
-                letter-spacing: -0.5px;
-                display: block;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .center-title {
-                font-size: clamp(18px, 5.5vw, 24px);
-                white-space: normal;
-                padding: 0 10px;
-                line-height: 1.1;
-                display: block;
-                text-align: center;
-                margin: 5px 0 !important;
-            }
-
-            .center-title+div {
-                display: flex !important;
-                flex-direction: column !important;
-                align-items: center !important;
-                width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                text-align: center !important;
-            }
-
-            .month-week,
-            #todayFull {
-                margin: 0 !important;
-                padding: 0 !important;
-                line-height: 1.2 !important;
-            }
-        }
-
-        .sun-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin: 10px 0;
-        }
-
-        .sun-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin: 10px 0;
-            margin-left: -5px;
-        }
-
-        .sun-group {
-            white-space: nowrap;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        @media (max-width: 480px) {
-            .sun-row {
-                justify-content: flex-start;
-                margin-left: -5px;
-            }
-        }
-
-        .sun-info {
-            margin-top: 12px;
-            margin-bottom: 12px;
-
-            display: flex;
-            gap: 15px;
-            align-items: center;
-        }
-
-        .greeting,
-        .feels-like {
-            margin: 0;
-            display: block;
-        }
-
-        #weatherCurrentExtra b {
-            display: inline;
         }
 
         @media (max-width: 768px) {
@@ -1045,183 +984,251 @@
             }
         }
 
-        .weather-day-card {
-            min-width: 90px;
-            padding: 10px;
-            border-radius: 14px;
-            background: rgba(255, 255, 255, 0.6);
-            border: 1px solid rgba(17, 24, 39, 0.08);
-            text-align: center;
-            flex-shrink: 0;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        #weatherCurrentExtra,
+        .weather-extra-info {
+            font-size: 12px !important;
+            line-height: 1.5;
         }
 
-        .weather-day-name {
-            font-size: 13px;
-            font-weight: 800;
-            margin-bottom: 5px;
-            color: #333;
+        .weather-current-temp,
+        #weatherCurrentTemp {
+            font-size: 2.5rem !important;
         }
 
-        .weather-day-temp {
-            font-size: 14px;
-            font-weight: 700;
+        #weatherAdvice {
+            font-size: 1.2rem !important;
         }
 
-        .temp-max {
-            color: #ff4500;
-        }
-
-        .temp-min {
-            color: #007BFF;
-            font-size: 12px;
-        }
-
-        @media (max-width: 480px) {
-            .v-premium-base {
-                height: 16px !important;
-            }
+        #weatherAdvice {
+            font-size: 1rem !important;
         }
 
         ::selection {
             background: transparent;
-            color: #7B68EE;
+            color: #008080;
             font-weight: bold;
         }
 
         ::-moz-selection {
             background: transparent;
-            color: #7B68EE;
+            color: #008080;
             font-weight: bold;
+        }
+
+        @media (max-width: 480px) {
+            .season-selector {
+                top: 10px;
+                right: 10px;
+                scale: 0.8;
+            }
+        }
+
+        body.winter .field label,
+        body.winter h1,
+        body.winter h2,
+        body.winter .stat-card .label,
+        body.winter #liveClock,
+        body.winter .cal-title,
+        body.winter .cal-stats,
+        body.winter .cal-weekday {
+            color: #1a237e !important;
+        }
+
+        body.spring .field label,
+        body.spring h1,
+        body.spring h2,
+        body.spring .stat-card .label,
+        body.spring #liveClock,
+        body.spring .cal-title,
+        body.spring .cal-stats,
+        body.spring .cal-weekday {
+            color: #1b5e20 !important;
+        }
+
+        body.summer .field label,
+        body.summer h1,
+        body.summer h2,
+        body.summer .stat-card .label,
+        body.summer #liveClock,
+        body.summer .cal-title,
+        body.summer .cal-stats,
+        body.summer .cal-weekday {
+            color: #006064 !important;
+        }
+
+        body.autumn .field label,
+        body.autumn h1,
+        body.autumn h2,
+        body.autumn .stat-card .label,
+        body.autumn #liveClock,
+        body.autumn .cal-title,
+        body.autumn .cal-stats,
+        body.autumn .cal-weekday {
+            color: #bf360c !important;
+        }
+
+        body.night .field label,
+        body.night h1,
+        body.night h2,
+        body.night .stat-card .label,
+        body.night #liveClock,
+        body.night .cal-title,
+        body.night .cal-stats,
+        body.night .cal-weekday {
+            color: #ffe680 !important;
+            text-shadow: 0 0 8px rgba(255, 230, 128, 0.6) !important;
+        }
+
+        .season-selector {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: flex-end;
         }
     </style>
 </head>
 <body>
-    <audio id="bgMusic" loop>
-        <source src="music.mp3" type="audio/mpeg">
-        Ваш браузер не поддерживает аудио.
-    </audio>
+    <div id="night-stars"></div>
+    <div id="moon"></div>
+    <div id="particles-container"></div>
+    <div class="ground-overlay"></div>
 
-    <button id="musicBtn">🔇</button>
-    <div class="page">
-        <div class="glass top">
-            <div class="content">
-                <div class="topbar">
-                    <div class="left">
-                        <div class="chip">
-                            <select id="chipMonth" title="Месяц"></select>
-                            <select id="chipYear" title="Год"></select>
-                        </div>
-                        <div>
-                            <div class="now" id="nowTime">--:--:--</div>
-                            <div class="month-week" id="monthWeek">---</div>
-                        </div>
-                    </div>
+    <div class="season-selector">
+        <button class="gear-btn" id="gearBtn">⚙️</button>
+        <button class="gear-btn" id="musicToggle">🔇</button>
 
-                    <div class="center-title">✨ Календарь дней с циферблатом ✨</div>
-
-                    <div>
-                        <div class="month-week">Сегодня</div>
-                        <div id="todayFull">--</div>
-                    </div>
-                </div>
-
-                <div class="summary">
-                    <div class="card">
-                        <div class="label">Дней между выбранными датами</div>
-                        <div class="value" id="daysBetween">—</div>
-                    </div>
-                    <div class="card">
-                        <div class="label">Осталось до второй даты</div>
-                        <div class="value" id="timeLeft">—</div>
-                    </div>
-                </div>
-            </div>
+        <div class="season-menu" id="seasonMenu">
+            <button onclick="setSeason('winter')">❄️ Зима</button>
+            <button onclick="setSeason('spring')">🌸 Весна</button>
+            <button onclick="setSeason('summer')">☀️ Лето</button>
+            <button onclick="setSeason('autumn')">🍂 Осень</button>
+            <button onclick="setSeason('auto')">🔄 Автоматически</button>
+        </div>
+    </div>
+    <div class="container">
+        <div class="live-clock">
+            <h1>График смен — Калькулятор Зарплаты (Фиксированный)</h1>
+            <div class="clock-value" id="liveClock">Загрузка…</div>
         </div>
 
-        <div class="calendars-wrapper">
-            <div class="calendar theme-orange" id="calendarStart">
-                <div class="cal-header">
-                    <div class="cal-title">
-                        <span id="startTitle">—</span>
-                    </div>
-                    <div class="nav">
-                        <button data-cal="start" data-act="prev">‹</button>
-                        <button data-cal="start" data-act="today">Сегодня</button>
-                        <button data-cal="start" data-act="next">›</button>
-                    </div>
+        <form id="calcForm" class="panel">
+            <h2>Параметры</h2>
+            <div class="grid">
+                <div class="field">
+                    <label for="firstDay">Дата первого рабочего дня:</label>
+                    <input type="date" id="firstDay" name="firstDay" autocomplete="off" />
                 </div>
 
-                <div class="cal-grid" id="startWeekdays"></div>
-                <div class="cal-grid" id="startDays"></div>
-
-                <div class="legend">
-                    Один клик выбирает дату. Выходные — Оранжевые. Праздники — Красный. Выбранная дата — Аквамариновый.
-                </div>
-            </div>
-
-            <div class="calendar theme-yellow" id="calendarEnd">
-                <div class="cal-header">
-                    <div class="cal-title">
-                        <span id="endTitle">—</span>
-                    </div>
-                    <div class="nav">
-                        <button data-cal="end" data-act="prev">‹</button>
-                        <button data-cal="end" data-act="today">Сегодня</button>
-                        <button data-cal="end" data-act="next">›</button>
-                    </div>
+                <div class="field">
+                    <label for="shiftType">Тип сменности:</label>
+                    <select id="shiftType" name="shiftType" autocomplete="off">
+                        <option value="1/1">1/1</option>
+                        <option value="1/2">1/2</option>
+                        <option value="1/3">1/3</option>
+                        <option value="2/2" selected>2/2</option>
+                        <option value="3/3">3/3</option>
+                        <option value="5/2">5/2 (пн–пт)</option>
+                        <option value="2/2_night">2/2 (ночные)</option>
+                    </select>
                 </div>
 
-                <div class="cal-grid" id="endWeekdays"></div>
-                <div class="cal-grid" id="endDays"></div>
-
-                <div class="legend">
-                    Выберите вторую дату — увидите, сколько времени осталось до неё.
-                </div>
-            </div>
-        </div>
-
-        <div class="calendar theme-sea" id="calendarSingle">
-            <div class="cal-header">
-                <div class="cal-title">Подробности выбранной даты</div>
-            </div>
-
-            <div class="content">
-                <div class="summary">
-                    <div class="card">
-                        <div class="label">Дата и день недели</div>
-                        <div class="value" id="singleDateValue">—</div>
-                    </div>
-
-                    <div class="card">
-                        <div class="label">Праздник / Событие</div>
-                        <div class="value" id="singleHolidayValue">—</div>
-                    </div>
-
-                    <div class="card">
-                        <div class="label">Тип дня</div>
-                        <div class="value" id="singleDayTypeValue">—</div>
-                    </div>
-
-                    <div class="card">
-                        <div class="label">Восточный гороскоп (Год)</div>
-                        <div class="value type-zodiac" id="singleZodiacValue">
-                            <span id="zodiacImage"></span>
-                            <span id="zodiacText">—</span>
-                        </div>
-                    </div>
-
-                    <div class="card">
-                        <div class="label">Фаза Луны</div>
-                        <div class="value" id="singleMoonValue">—</div>
-                    </div>
+                <div class="field">
+                    <label for="monthsCount">На сколько месяцев рассчитать:</label>
+                    <select id="monthsCount" name="monthsCount" autocomplete="off">
+                        <option value="1" selected>1 месяц</option>
+                        <option value="2">2 месяца</option>
+                        <option value="3">3 месяца</option>
+                        <option value="4">4 месяца</option>
+                        <option value="5">5 месяцев</option>
+                        <option value="6">6 месяцев</option>
+                        <option value="7">7 месяцев</option>
+                        <option value="8">8 месяцев</option>
+                        <option value="9">9 месяцев</option>
+                        <option value="10">10 месяцев</option>
+                        <option value="11">11 месяцев</option>
+                        <option value="12">12 месяцев</option>
+                    </select>
                 </div>
 
-                <div class="legend" id="singleLegend">
-                    Выберите дату в любом календаре, чтобы увидеть подробности.
+                <div class="field">
+                    <label for="hoursPerShift">Часов в смене:</label>
+                    <select id="hoursPerShift" name="hoursPerShift" autocomplete="off">
+                        <option value="0" selected>0</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="fixedMonthlySalary">Фиксированная ЗП за месяц (₽):</label>
+                    <input type="number" id="fixedMonthlySalary" name="fixedMonthlySalary" min="0" value="0"
+                        autocomplete="off" />
+                </div>
+
+                <div class="field field-tooltip">
+                    <label for="salaryPerShift">ЗП за смену (для инфо):</label>
+                    <input type="text" id="salaryPerShift" name="salaryPerShift" value="0" autocomplete="off"
+                        readonly />
+                </div>
+
+                <div class="field">
+                    <label for="advanceDay">Дата аванса (число):</label>
+                    <select id="advanceDay" name="advanceDay" autocomplete="off">
+                        <option value="0" selected>0</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="advancePercent">Процент аванса (%):</label>
+                    <select id="advancePercent" name="advancePercent" autocomplete="off">
+                        <option value="0" selected>0</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="paycheckDay">Дата зарплаты (число):</label>
+                    <select id="paycheckDay" name="paycheckDay" autocomplete="off">
+                        <option value="0" selected>0</option>
+                    </select>
                 </div>
             </div>
-        </div>
+
+            <div class="actions">
+                <button type="button" class="btn primary" id="calcBtn">Рассчитать</button>
+                <button type="button" class="btn" id="todayBtn">Сбросить на текущую дату</button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="label">Смен в этом месяце:</div>
+                    <div class="value" id="shiftsInMonth">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Зарплата за этот месяц (₽):</div>
+                    <div class="value" id="salaryInMonth">—</div>
+                </div>
+                <div class="stat-card pay-highlight">
+                    <div class="label">Ожидаемый Аванс (₽):</div>
+                    <div class="value" id="advanceAmount">—</div>
+                </div>
+                <div class="stat-card pay-highlight">
+                    <div class="label">Ожидаемая Зарплата (₽):</div>
+                    <div class="value" id="paycheckAmount">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Общая Зарплата (период, ₽):</div>
+                    <div class="value" id="totalSalaryOverall">—</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">Всего часов (период):</div>
+                    <div class="value" id="totalHours">—</div>
+                </div>
+            </div>
+        </form>
+
+        <div id="calendars"></div>
 
         <div class="glass weather-glass">
             <div class="content">
@@ -1238,741 +1245,587 @@
                         <div class="weather-main-icon" id="weatherCurrentIcon">—</div>
                         <div>
                             <div class="weather-main-temp" id="weatherCurrentTemp">--°</div>
-
-                            <div class="welcome-text"></div>
+                            <div class="welcome-text" style="font-weight: 600;"></div>
 
                             <div class="sun-row">
-                                <div class="sun-group">
-                                    🌅 Рассвет: <span id="sunriseTime">07:00</span>
-                                </div>
-                                <div class="sun-group">
-                                    🌇 Закат: <span id="sunsetTime">18:43</span>
-                                </div>
+                                <div class="sun-group">🌅 Рассвет: <span id="sunriseTime">07:00</span></div>
+                                <div class="sun-group">🌇 Закат: <span id="sunsetTime">18:43</span></div>
                             </div>
 
-                            <div class="sun-row" style="margin-top: 5px;">
-                                <div class="sun-group" id="sunPhaseDisplay" style="font-size: 0.85rem; opacity: 0.9;">
-                                    🧭 Фаза дня: загрузка...
-                                </div>
+                            <div class="sun-row">
+                                <div class="sun-group" id="sunPhaseDisplay" style="font-size: 0.85rem; opacity: 0.9;">🧭
+                                    Фаза дня: загрузка...</div>
                             </div>
 
-                            <div class="sun-row" style="margin-top: 3px;">
+                            <div class="sun-row">
                                 <div class="sun-group" id="timeUntilNext"
-                                    style="font-size: 0.85rem; opacity: 0.9; font-weight: 500;">
-                                    ⏳ Расчет времени...
+                                    style="font-size: 0.85rem; opacity: 0.9; font-weight: 500;">⏳ Расчет времени...
                                 </div>
                             </div>
 
-                            <div class="feels-like">
-                                Ощущается как: <span id="feelsLikeTemp">--</span>°
-                            </div>
-
+                            <div class="feels-like">Ощущается как: <span id="feelsLikeTemp">--</span>°</div>
                             <div class="feels-like" id="yesterdayFeelsLike">Вчера в это время ощущалось: --°</div>
-
                             <div class="feels-like" id="compareFeelsLike">—</div>
-
                             <div class="feels-like" id="timeMachineCompare"
-                                style="margin-top: 5px; opacity: 0.9; font-weight: 500;">
-                                📅 Машина времени: загрузка архива...
-                            </div>
+                                style="margin-top: 5px; opacity: 0.9; font-weight: 500;">📅 Машина времени: загрузка
+                                архива...</div>
 
                             <div class="weather-main-desc" id="weatherCurrentDesc">—</div>
-
-                            <div id="weatherAdvice" style="margin-top: 10px; font-weight: bold; font-style: italic;">
+                            <div id="weatherAdvice" style="margin-top: 8px; font-weight: bold; font-style: italic;">
                             </div>
                         </div>
                     </div>
                     <div class="weather-main-extra" id="weatherCurrentExtra">
-                        Ветер: — м/с<br>
-                        Облачность: —%<br>
-                        Давление: — гПа
+                        Ветер: — м/с<br>Давление: — гПа<br>Влажность: —%
                     </div>
                 </div>
 
                 <div id="hour-nav">
                     <button id="hour-prev">‹</button>
-                    <span class="hour-title">Почасовой прогноз</span>
+                    <span class="hour-title" style="font-weight: 700;">Почасовой прогноз</span>
                     <button id="hour-next">›</button>
                 </div>
-
                 <div class="weather-hourly-scroll" id="weatherHourlyContainer"></div>
 
+                <!-- Прогноз на 7 дней -->
                 <div class="weather-hourly-title">Прогноз на 7 дней</div>
                 <div class="weather-hourly-scroll" id="weatherSevenDaysContainer"></div>
             </div>
         </div>
+
+        <div class="note">
+            <p class="hint-text">
+                Подсветка: рабочие дни — с синей рамкой и зелёным бейджем.
+                Дни выплат отмечены тёмно-синей рамкой и значком ✦💰✦.
+            </p>
+        </div>
     </div>
 
-    <div id="customTooltip">
-        <span id="tooltipText"></span>
-    </div>
+    <audio id="calcSound" src="calc.mp3"></audio>
+
     <script>
-        const HOLIDAYS_RU = {
-            '01-01': 'Новый год',
-            '01-02': 'Новогодние каникулы',
-            '01-03': 'Новогодние каникулы',
-            '01-04': 'Новогодние каникулы',
-            '01-05': 'Новогодние каникулы',
-            '01-06': 'Новогодние каникулы',
-            '01-07': 'Рождество',
-            '01-08': 'Новогодние каникулы',
-            '01-09': 'Новогодние каникулы',
-            '01-10': 'Новогодние каникулы',
-            '01-11': 'Новогодние каникулы',
-            '02-23': 'День защитника Отечества',
-            '03-08': 'Международный женский день',
-            '05-01': 'Праздник Весны и Труда',
-            '05-09': 'День Победы',
-            '06-12': 'День России',
-            '11-04': 'День народного единства'
+        let activeSeason = 'winter';
+        const seasonSounds = {
+            winter: 'winter.mp3',
+            spring: 'spring.mp3',
+            summer: 'summer.mp3',
+            autumn: 'autumn.mp3',
+            night: 'night.mp3'
         };
 
-        const MEMORIAL_DAYS_RU = {
-            '04-12': 'День космонавтики',
-            '09-01': 'День знаний',
-            '12-12': 'День Конституции Российской Федерации'
-        };
+        let bgAudio = new Audio();
+        bgAudio.loop = true;
+        bgAudio.volume = 0.35;
+        let targetVolume = 0.35;
+        let fadeInterval = null;
+        let musicEnabled = false;
+        let hasStartedMusic = false;
 
-        const ZODIAC_ANIMALS_CORRECT = [
-            { name: 'Крыса', emoji: '🐀' },
-            { name: 'Бык', emoji: '🐂' },
-            { name: 'Тигр', emoji: '🐅' },
-            { name: 'Кролик', emoji: '🐇' },
-            { name: 'Дракон', emoji: '🐉' },
-            { name: 'Змея', emoji: '🐍' },
-            { name: 'Лошадь', emoji: '🐎' },
-            { name: 'Коза', emoji: '🐐' },
-            { name: 'Обезьяна', emoji: '🐒' },
-            { name: 'Петух', emoji: '🐓' },
-            { name: 'Собака', emoji: '🐕' },
-            { name: 'Свинья', emoji: '🐖' }
-        ];
+        function fadeAudio(toVolume, callback) {
+            if (fadeInterval) clearInterval(fadeInterval);
 
-        const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-        const WEEKDAY_FULL = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-        const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
-
-        let viewStart = new Date();
-        let viewEnd = new Date();
-        let selectedStart = null;
-        let selectedEnd = null;
-
-        const customTooltip = document.querySelector('#customTooltip');
-        const tooltipText = document.querySelector('#tooltipText');
-        const chipMonth = document.querySelector('#chipMonth');
-        const chipYear = document.querySelector('#chipYear');
-        const nowTime = document.querySelector('#nowTime');
-        const monthWeek = document.querySelector('#monthWeek');
-        const todayFull = document.querySelector('#todayFull');
-        const daysBetweenEl = document.querySelector('#daysBetween');
-        const timeLeftEl = document.querySelector('#timeLeft');
-        const startTitle = document.querySelector('#startTitle');
-        const startWeekdays = document.querySelector('#startWeekdays');
-        const startDays = document.querySelector('#startDays');
-        const endTitle = document.querySelector('#endTitle');
-        const endWeekdays = document.querySelector('#endWeekdays');
-        const endDays = document.querySelector('#endDays');
-        const singleDateValue = document.querySelector('#singleDateValue');
-        const singleHolidayValue = document.querySelector('#singleHolidayValue');
-        const singleLegend = document.querySelector('#singleLegend');
-        const singleDayTypeValue = document.querySelector('#singleDayTypeValue');
-        const singleZodiacValue = document.querySelector('#singleZodiacValue');
-        const zodiacImage = document.querySelector('#zodiacImage');
-        const zodiacText = document.querySelector('#zodiacText');
-        const singleMoonValue = document.querySelector('#singleMoonValue');
-
-        MONTHS.forEach((m, i) => {
-            const opt = document.createElement('option');
-            opt.value = i;
-            opt.textContent = m;
-            chipMonth.appendChild(opt);
-        });
-
-        for (let y = 1970; y <= 2099; y++) {
-            const opt = document.createElement('option');
-            opt.value = y;
-            opt.textContent = y;
-            chipYear.appendChild(opt);
+            fadeInterval = setInterval(() => {
+                if (Math.abs(bgAudio.volume - toVolume) < 0.02) {
+                    bgAudio.volume = toVolume;
+                    clearInterval(fadeInterval);
+                    if (callback) callback();
+                    return;
+                }
+                bgAudio.volume += (toVolume - bgAudio.volume) * 0.1;
+            }, 50);
         }
 
-        function pad2(n) { return String(n).padStart(2, '0'); }
-        function ymd(date) { return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`; }
-        function md(date) { return `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`; }
-        function isWeekend(date) { const d = date.getDay(); return d === 0 || d === 6; }
-        function isToday(date) {
-            const t = new Date();
-            return date.getFullYear() === t.getFullYear() &&
-                date.getMonth() === t.getMonth() &&
-                date.getDate() === t.getDate();
-        }
-        function monthTitle(date) { return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`; }
-        function clampYear(y) { if (y < 1970) return 1970; if (y > 2099) return 2099; return y; }
+        function startMusicIfNeeded() {
+            if (!musicEnabled) return;
 
-        function getZodiacAnimal(year) {
-            const startYear = 1900;
-            const index = (year - startYear) % 12;
-            return ZODIAC_ANIMALS_CORRECT[index];
-        }
-
-        function getMemorialDayName(dateKey, year) {
-            const name = MEMORIAL_DAYS_RU[dateKey];
-            if (dateKey === '12-12' && year < 1993) return null;
-            return name || null;
-        }
-
-        function getMoonPhase(date) {
-            const year = date.getFullYear();
-            const month = date.getMonth() + 1;
-            const day = date.getDate();
-
-            let r = year % 100;
-            r %= 19;
-            if (r > 9) r -= 19;
-
-            r = ((r * 11) % 30) + month + day;
-
-            if (month < 3) r += 2;
-
-            const phase = (r - 8.3) % 30;
-            return (phase + 30) % 30;
-        }
-
-        function getMoonPhaseName(phase) {
-            let name = "";
-            if (phase < 1) name = "Новолуние";
-            else if (phase < 7) name = "Растущий серп";
-            else if (phase < 9) name = "Первая четверть";
-            else if (phase < 14) name = "Растущая Луна";
-            else if (phase < 16) name = "Полнолуние";
-            else if (phase < 22) name = "Убывающая Луна";
-            else if (phase < 24) name = "Последняя четверть";
-            else name = "Старая Луна";
-
-            const angle = (phase / 30) * 2 * Math.PI;
-            const percent = Math.round(((1 - Math.cos(angle)) / 2) * 100);
-
-            return `${name} (${percent}%)`;
-        }
-
-        function getMoonEmoji(phase) {
-            if (phase < 1) return "🌑";
-            if (phase < 7) return "🌒";
-            if (phase < 9) return "🌓";
-            if (phase < 14) return "🌔";
-            if (phase < 16) return "🌕";
-            if (phase < 22) return "🌖";
-            if (phase < 24) return "🌗";
-            return "🌘";
-        }
-
-        function showTooltip(el, text) {
-            if (!text) return;
-
-            tooltipText.textContent = text;
-
-            const dayNum = parseInt(el.textContent);
-            const cal = el.closest('.cal-grid');
-
-            let view;
-            if (cal && cal.id === 'startDays') view = viewStart;
-            else if (cal && cal.id === 'endDays') view = viewEnd;
-            else view = new Date();
-
-            const date = new Date(view.getFullYear(), view.getMonth(), dayNum);
-            const year = date.getFullYear();
-            const dateKey = md(date);
-            const memorial = getMemorialDayName(dateKey, year);
-
-            const rainbow = el.classList.contains('holiday') || memorial;
-
-            if (rainbow) {
-                tooltipText.classList.add('rainbow-text');
-                tooltipText.style.color = 'transparent';
-            } else {
-                tooltipText.classList.remove('rainbow-text');
-                tooltipText.style.color = 'var(--text)';
-            }
-
-            const rect = el.getBoundingClientRect();
-            const w = customTooltip.offsetWidth;
-            const bw = document.body.clientWidth;
-            const pad = 10;
-
-            let left = rect.left + rect.width / 2;
-            let tx = -w / 2;
-
-            customTooltip.style.left = `${left}px`;
-            customTooltip.style.top = `${rect.top - 30}px`;
-            customTooltip.style.transform = `translate(${tx}px,-10px)`;
-            customTooltip.classList.add('show');
-
-            const finalLeft = left + tx;
-
-            if (finalLeft < pad) {
-                customTooltip.style.left = `${pad}px`;
-                customTooltip.style.transform = `translate(0,-10px)`;
-            } else if (finalLeft + w > bw - pad) {
-                customTooltip.style.left = `${bw - pad}px`;
-                customTooltip.style.transform = `translate(-100%,-10px)`;
+            if (!hasStartedMusic) {
+                bgAudio.src = seasonSounds[activeSeason];
+                bgAudio.currentTime = 0;
+                bgAudio.volume = targetVolume;
+                bgAudio.play().catch(() => { });
+                hasStartedMusic = true;
+            } else if (bgAudio.paused) {
+                bgAudio.play().catch(() => { });
             }
         }
 
-        document.addEventListener('touchstart', (e) => {
-            if (!e.target.closest('.day')) hideTooltip();
-        }, { passive: true });
-
-        document.addEventListener('mousedown', (e) => {
-            if (!e.target.closest('.day')) hideTooltip();
-        });
-
-        window.addEventListener('scroll', hideTooltip, { passive: true });
-
-        [startDays, endDays].forEach(container => {
-            if (container) {
-                container.addEventListener('touchstart', hideTooltip, { passive: true });
-            }
-        });
-
-        const originalRenderAll = renderAll;
-        renderAll = function () {
-            hideTooltip();
-            originalRenderAll();
-        };
-
-        function hideTooltip() {
-            customTooltip.classList.remove('show');
-            tooltipText.style.color = 'var(--text)';
-        }
-
-        function getOrthodoxEasterDate(year) {
-            if (year < 1900 || year > 2099) return null;
-
-            const a = year % 19;
-            const b = year % 4;
-            const c = year % 7;
-            const d = (19 * a + 15) % 30;
-            const e = (2 * b + 4 * c + 6 * d + 6) % 7;
-
-            const julian = d + e;
-
-            let day = 22 + julian;
-            let month = 3;
-
-            if (day > 31) {
-                day -= 31;
-                month = 4;
-            }
-
-            const delta = 13;
-            let gday = day + delta;
-            let gmonth = month;
-
-            if (gmonth === 4 && gday > 30) {
-                gday -= 30;
-                gmonth = 5;
-            } else if (gmonth === 3 && gday > 31) {
-                gday -= 31;
-                gmonth = 4;
-            }
-
-            return `${pad2(gmonth)}-${pad2(gday)}`;
-        }
-
-        function addEasterForYear(year) {
-            Object.keys(HOLIDAYS_RU)
-                .filter(k => HOLIDAYS_RU[k] === 'Пасха')
-                .forEach(k => delete HOLIDAYS_RU[k]);
-
-            const key = getOrthodoxEasterDate(year);
-            if (key) HOLIDAYS_RU[key] = 'Пасха';
-        }
-
-        function setTopView(year, month) {
-            addEasterForYear(year);
-            chipMonth.value = String(month);
-            chipYear.value = String(year);
-            viewStart = new Date(year, month, 1);
-            viewEnd = new Date(year, month, 1);
-            renderAll();
-        }
-
-        chipMonth.addEventListener('change', () => {
-            setTopView(Number(chipYear.value), Number(chipMonth.value));
-        });
-        chipYear.addEventListener('change', () => {
-            setTopView(clampYear(Number(chipYear.value)), Number(chipMonth.value));
-        });
-
-        function renderWeekdays(container) {
-            container.innerHTML = '';
-            WEEKDAYS.forEach(w => {
-                const div = document.createElement('div');
-                div.className = 'weekday';
-                div.textContent = w;
-                container.appendChild(div);
+        function switchSeasonTrackWithFade() {
+            if (!hasStartedMusic || !musicEnabled) return;
+            fadeAudio(0, () => {
+                bgAudio.src = seasonSounds[activeSeason];
+                bgAudio.currentTime = 0;
+                bgAudio.play().catch(() => { });
+                fadeAudio(targetVolume);
             });
         }
 
-        function updateSingleCalendar(date) {
-            if (!date) {
-                singleDateValue.textContent = '—';
-                singleHolidayValue.textContent = '—';
-                singleHolidayValue.classList.remove('rainbow-text', 'type-none');
-                singleDateValue.classList.remove('type-date');
-                singleDayTypeValue.textContent = '—';
-                singleDayTypeValue.classList.remove('type-working', 'type-weekend', 'type-holiday');
-                zodiacText.textContent = '—';
-                zodiacImage.innerHTML = '';
-                singleMoonValue.textContent = '—';
-                singleLegend.textContent = 'Выберите дату в любом календаре, чтобы увидеть подробности.';
+        document.getElementById('musicToggle').onclick = () => {
+            musicEnabled = !musicEnabled;
+
+            if (musicEnabled) {
+                document.getElementById('musicToggle').textContent = "🔊";
+                startMusicIfNeeded();
+            } else {
+                document.getElementById('musicToggle').textContent = "🔇";
+                bgAudio.pause();
+            }
+        };
+
+
+
+        const gearBtn = document.getElementById('gearBtn');
+        const seasonMenu = document.getElementById('seasonMenu');
+        let hideTimeout = null;
+
+        function toggleMenu(forceState) {
+            if (forceState === 'show') {
+                clearTimeout(hideTimeout);
+                seasonMenu.style.display = 'flex';
+            } else if (forceState === 'hide') {
+                hideTimeout = setTimeout(() => {
+                    seasonMenu.style.display = 'none';
+                }, 300);
+            } else {
+                const isVisible = seasonMenu.style.display === 'flex';
+                seasonMenu.style.display = isVisible ? 'none' : 'flex';
+            }
+        }
+
+        gearBtn.addEventListener('pointerenter', (e) => {
+            if (e.pointerType === 'mouse') toggleMenu('show');
+        });
+
+        gearBtn.addEventListener('pointerleave', (e) => {
+            if (e.pointerType === 'mouse') toggleMenu('hide');
+        });
+
+        seasonMenu.addEventListener('pointerenter', (e) => {
+            if (e.pointerType === 'mouse') toggleMenu('show');
+        });
+
+        seasonMenu.addEventListener('pointerleave', (e) => {
+            if (e.pointerType === 'mouse') toggleMenu('hide');
+        });
+
+        gearBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            toggleMenu();
+        });
+
+        window.addEventListener('click', () => {
+            seasonMenu.style.display = 'none';
+        });
+
+        seasonMenu.addEventListener('click', (e) => e.stopPropagation());
+
+        function initSeasons(forcedSeason) {
+            const month = new Date().getMonth() + 1;
+            const body = document.body;
+            const container = document.getElementById('particles-container');
+            container.innerHTML = '';
+            body.classList.remove('winter', 'spring', 'summer', 'autumn');
+
+            if (isNightTime()) {
+                activeSeason = 'night';
+                body.classList.add('night');
                 return;
             }
 
-            const dateKey = md(date);
-            const year = date.getFullYear();
-            const holiday = HOLIDAYS_RU[dateKey];
-            const memorial = getMemorialDayName(dateKey, year);
-            const eventName = holiday || memorial;
-
-            const full = `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}.${date.getFullYear()}`;
-            const dow = WEEKDAY_FULL[date.getDay()];
-            const weekend = isWeekend(date);
-            const zodiac = getZodiacAnimal(year);
-
-            singleDateValue.textContent = `${full} (${dow})`;
-            singleDateValue.classList.add('type-date');
-
-            singleHolidayValue.classList.remove('rainbow-text', 'type-none', 'type-holiday', 'type-weekend', 'type-working');
-            singleDayTypeValue.classList.remove('type-working', 'type-weekend', 'type-holiday');
-
-            let type = 'Рабочий день';
-            let cls = 'type-working';
-            let legend = 'В этот день нет официального праздника.';
-
-            if (holiday) {
-                singleHolidayValue.textContent = holiday;
-                singleHolidayValue.classList.add('rainbow-text');
-                type = 'Праздник';
-                cls = 'type-holiday';
-                legend = `🎉 Это официальный праздник (нерабочий день): ${holiday}.`;
-            } else if (weekend) {
-                singleHolidayValue.textContent = eventName || 'Нет';
-                singleHolidayValue.classList.add(eventName ? 'rainbow-text' : 'type-none');
-                type = 'Выходной';
-                cls = 'type-weekend';
-                legend = eventName
-                    ? `📜 Это памятная дата (${eventName}). День сам по себе выходной.`
-                    : `Это обычный выходной день (суббота или воскресенье).`;
-            } else if (memorial) {
-                singleHolidayValue.textContent = memorial;
-                singleHolidayValue.classList.add('rainbow-text');
-                type = 'Рабочий день';
-                cls = 'type-working';
-                legend = `📜 Это памятная дата: ${memorial}. День является рабочим.`;
-            } else {
-                singleHolidayValue.textContent = 'Нет';
-                singleHolidayValue.classList.add('type-none');
-                legend = 'В этот день нет официального праздника.';
+            let season = forcedSeason;
+            if (!forcedSeason || forcedSeason === 'auto') {
+                if (month === 12 || month === 1 || month === 2) season = 'winter';
+                else if (month >= 3 && month <= 5) season = 'spring';
+                else if (month >= 6 && month <= 8) season = 'summer';
+                else season = 'autumn';
             }
 
-            singleLegend.textContent = legend;
-            singleDayTypeValue.textContent = type;
-            singleDayTypeValue.classList.add(cls);
+            activeSeason = season;
+            body.classList.add(season);
 
-            zodiacText.textContent = `${year} — Год ${zodiac.name}`;
-            zodiacImage.innerHTML = `<span style="font-size:22px;">${zodiac.emoji}</span>`;
+            let particleChar = '❄';
+            if (season === 'spring') particleChar = '🌸';
+            else if (season === 'summer') particleChar = '✨';
+            else if (season === 'autumn') particleChar = '🍂';
 
-            const phase = getMoonPhase(date);
-            const phaseName = getMoonPhaseName(phase);
-            singleMoonValue.textContent = `${getMoonEmoji(phase)} ${phaseName}`;
-        }
+            function createParticle() {
+                const p = document.createElement('div');
+                p.innerHTML = particleChar;
+                p.style.position = 'fixed';
+                p.style.top = '-20px';
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.fontSize = (Math.random() * 20 + 10) + 'px';
+                p.style.color = 'white';
+                p.style.zIndex = '5';
+                p.style.pointerEvents = 'none';
 
-        function renderCalendar(viewDate, daysContainer, titleSpan, type) {
-            const year = viewDate.getFullYear();
-            const month = viewDate.getMonth();
-
-            const first = new Date(year, month, 1);
-            const last = new Date(year, month + 1, 0);
-
-            titleSpan.textContent = monthTitle(viewDate);
-            daysContainer.innerHTML = '';
-
-            const startW = (first.getDay() === 0 ? 7 : first.getDay());
-            const empty = startW - 1;
-
-            for (let i = 0; i < empty; i++) {
-                const div = document.createElement('div');
-                div.className = 'day empty';
-                daysContainer.appendChild(div);
+                const container = document.getElementById('particles-container');
+                container.appendChild(p);
+                const duration = Math.random() * 5 + 5;
+                const rotation = Math.random() * 360;
+                const anim = p.animate(
+                    [
+                        { transform: `translateY(0) rotate(0deg)`, opacity: 1 },
+                        { transform: `translateY(110vh) rotate(${rotation}deg)`, opacity: 0.3 }
+                    ],
+                    { duration: duration * 1000, easing: 'linear' }
+                );
+                anim.onfinish = () => p.remove();
             }
 
-            for (let d = 1; d <= last.getDate(); d++) {
-                const date = new Date(year, month, d);
-                const el = document.createElement('div');
-
-                el.className = 'day';
-                el.textContent = String(d);
-
-                const key = md(date);
-                const holiday = HOLIDAYS_RU[key];
-                const memorial = getMemorialDayName(key, year);
-                const eventName = holiday || memorial;
-
-                if (isWeekend(date)) el.classList.add('weekend');
-                if (holiday) el.classList.add('holiday');
-
-                el.dataset.tooltip = eventName || '';
-
-                if (isToday(date)) el.classList.add('today');
-
-                const selected =
-                    (type === 'start' && selectedStart && ymd(date) === ymd(selectedStart)) ||
-                    (type === 'end' && selectedEnd && ymd(date) === ymd(selectedEnd));
-
-                if (selected) el.classList.add('selected');
-
-                daysContainer.appendChild(el);
-            }
+            if (window.seasonInterval) clearInterval(window.seasonInterval);
+            window.seasonInterval = setInterval(createParticle, 400);
         }
 
-        function renderAll() {
-            addEasterForYear(viewStart.getFullYear());
-            addEasterForYear(viewEnd.getFullYear());
-            renderCalendar(viewStart, startDays, startTitle, 'start');
-            renderCalendar(viewEnd, endDays, endTitle, 'end');
+        function setSeason(s) {
+            initSeasons(s);
+            document.getElementById('seasonMenu').style.display = 'none';
+            switchSeasonTrackWithFade();
         }
 
-        function shiftMonth(view, delta) {
-            return new Date(view.getFullYear(), view.getMonth() + delta, 1);
-        }
+        window.onclick = () => document.getElementById('seasonMenu').style.display = 'none';
 
-        function attachNav() {
-            document.querySelectorAll('.nav button').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    hideTooltip();
-
-                    const cal = btn.dataset.cal;
-                    const act = btn.dataset.act;
-
-                    let year;
-
-                    if (cal === 'start') {
-                        if (act === 'prev') viewStart = shiftMonth(viewStart, -1);
-                        if (act === 'next') viewStart = shiftMonth(viewStart, +1);
-                        if (act === 'today') viewStart = new Date();
-                        year = viewStart.getFullYear();
-                    } else {
-                        if (act === 'prev') viewEnd = shiftMonth(viewEnd, -1);
-                        if (act === 'next') viewEnd = shiftMonth(viewEnd, +1);
-                        if (act === 'today') viewEnd = new Date();
-                        year = viewEnd.getFullYear();
-                    }
-
-                    addEasterForYear(year);
-                    renderAll();
-                });
-            });
-        }
-
-        function handleDayClick(e, type) {
-            const el = e.target.closest('.day');
-            if (!el || el.classList.contains('empty')) return;
-
-            const num = parseInt(el.textContent);
-            if (isNaN(num)) return;
-
-            const view = (type === 'start' ? viewStart : viewEnd);
-            const year = view.getFullYear();
-            const month = view.getMonth();
-
-            const date = new Date(year, month, num);
-
-            let selected;
-
-            if (type === 'start') {
-                selectedStart = date;
-                selected = selectedStart;
-                if (selectedEnd && selectedStart > selectedEnd) selectedEnd = null;
-            } else {
-                selectedEnd = date;
-                selected = selectedEnd;
-            }
-
-            const tip = el.dataset.tooltip;
-
-            if (tip) {
-                if (customTooltip.classList.contains('show') && tooltipText.textContent === tip) {
-                    hideTooltip();
-                } else {
-                    const temp = el.cloneNode(true);
-                    temp.textContent = el.textContent;
-                    temp.classList.remove('rainbow-text', 'type-none');
-                    if (el.classList.contains('holiday')) temp.classList.add('holiday');
-                    hideTooltip();
-                    showTooltip(temp, tip);
-                }
-            } else {
-                hideTooltip();
-            }
-
-            renderAll();
-            updateSummary();
-            updateSingleCalendar(selected);
-        }
-
-        function attachDayClickListeners() {
-            startDays.addEventListener('click', e => handleDayClick(e, 'start'));
-            endDays.addEventListener('click', e => handleDayClick(e, 'end'));
-
-            [startDays, endDays].forEach(cont => {
-                cont.addEventListener('mouseover', e => {
-                    const el = e.target.closest('.day');
-                    if (el && el.dataset.tooltip) showTooltip(el, el.dataset.tooltip);
-                    else hideTooltip();
-                });
-
-                cont.addEventListener('mouseout', hideTooltip);
-
-                cont.addEventListener('touchstart', e => {
-                    const el = e.target.closest('.day');
-                    if (el && el.dataset.tooltip) showTooltip(el, el.dataset.tooltip);
-                    else hideTooltip();
-                });
-            });
-        }
+        const clockEl = document.getElementById('liveClock');
+        const ruMonthsFull = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+        const pad = n => n.toString().padStart(2, '0');
 
         function updateClock() {
             const now = new Date();
-            const hh = pad2(now.getHours());
-            const mm = pad2(now.getMinutes());
-            const ss = pad2(now.getSeconds());
-
-            nowTime.textContent = `${hh}:${mm}:${ss}`;
-            monthWeek.textContent = `${WEEKDAY_FULL[now.getDay()]}, ${MONTHS[now.getMonth()]}`;
-            todayFull.textContent = `${pad2(now.getDate())}.${pad2(now.getMonth() + 1)}.${now.getFullYear()}`;
+            clockEl.textContent = `${pad(now.getDate())} ${ruMonthsFull[now.getMonth()]} ${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
         }
-
-        function updateSummary() {
-            if (selectedStart && selectedEnd) {
-                const s = new Date(selectedStart.getFullYear(), selectedStart.getMonth(), selectedStart.getDate());
-                const e = new Date(selectedEnd.getFullYear(), selectedEnd.getMonth(), selectedEnd.getDate());
-                const ms = e - s;
-                const days = Math.round(ms / (1000 * 60 * 60 * 24));
-                daysBetweenEl.textContent = `${days}`;
-            } else {
-                daysBetweenEl.textContent = '—';
-            }
-
-            if (selectedEnd) {
-                const now = new Date();
-                const end = new Date(selectedEnd.getFullYear(), selectedEnd.getMonth(), selectedEnd.getDate(), 23, 59, 59, 999);
-
-                let diff = end - now;
-
-                if (diff <= 0) {
-                    timeLeftEl.textContent = '0д 0ч 0м 0с';
-                    return;
-                }
-
-                const MS_PER_SEC = 1000;
-                const MS_PER_MIN = MS_PER_SEC * 60;
-                const MS_PER_HOUR = MS_PER_MIN * 60;
-                const MS_PER_DAY = MS_PER_HOUR * 24;
-
-                const d = Math.floor(diff / MS_PER_DAY);
-                diff %= MS_PER_DAY;
-
-                const h = Math.floor(diff / MS_PER_HOUR);
-                diff %= MS_PER_HOUR;
-
-                const m = Math.floor(diff / MS_PER_MIN);
-                diff %= MS_PER_MIN;
-
-                const s = Math.floor(diff / MS_PER_SEC);
-
-                timeLeftEl.textContent = `${d}д ${pad2(h)}ч ${pad2(m)}м ${pad2(s)}с`;
-            } else {
-                timeLeftEl.textContent = '—';
-            }
-        }
-
-        renderWeekdays(startWeekdays);
-        renderWeekdays(endWeekdays);
-        attachNav();
-        attachDayClickListeners();
-
-        const t = new Date();
-        selectedStart = new Date(t.getFullYear(), t.getMonth(), t.getDate());
-
-        addEasterForYear(t.getFullYear());
-        setTopView(t.getFullYear(), t.getMonth());
+        setInterval(updateClock, 250);
         updateClock();
-        updateSummary();
-        updateSingleCalendar(selectedStart);
 
-        setInterval(() => {
-            updateClock();
-            updateSummary();
-            if (selectedStart || selectedEnd) {
-                const last = selectedEnd || selectedStart;
-                updateSingleCalendar(last);
-            }
-        }, 1000);
+        const endOfMonth = date => new Date(date.getFullYear(), date.getMonth() + 1, 0);
+        const addDays = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 
-        document.addEventListener('keydown', e => {
-            if (e.key === 'ArrowLeft') {
-                viewStart = shiftMonth(viewStart, -1);
-                viewEnd = shiftMonth(viewEnd, -1);
-                addEasterForYear(viewStart.getFullYear());
-                setTopView(viewStart.getFullYear(), viewStart.getMonth());
-                hideTooltip();
-            } else if (e.key === 'ArrowRight') {
-                viewStart = shiftMonth(viewStart, +1);
-                viewEnd = shiftMonth(viewEnd, +1);
-                addEasterForYear(viewStart.getFullYear());
-                setTopView(viewStart.getFullYear(), viewStart.getMonth());
-                hideTooltip();
-            } else if (e.key.toLowerCase() === 't') {
-                const now = new Date();
-                addEasterForYear(now.getFullYear());
-                setTopView(now.getFullYear(), now.getMonth());
-                hideTooltip();
+        function isNightTime() {
+            const h = new Date().getHours();
+            return h >= 22 || h < 5;
+        }
+
+        function getPattern(shiftType) {
+            if (shiftType === '1/1') return [true, false];
+            if (shiftType === '1/2') return [true, false, false];
+            if (shiftType === '1/3') return [true, false, false, false];
+            if (shiftType === '2/2' || shiftType === '2/2_night') return [true, true, false, false];
+            if (shiftType === '3/3') return [true, true, true, false, false, false];
+            if (shiftType === '5/2') return [true, true, true, true, true, false, false];
+            return [true, false];
+        }
+
+        const isNight = type => type === '2/2_night';
+        const formatCurrency = amount => amount.toLocaleString('ru-RU', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+        function generateOptions(selectElement, start, end, selectedValue = 0) {
+            while (selectElement.options.length > 1) selectElement.remove(1);
+            for (let i = start; i <= end; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                selectElement.appendChild(option);
             }
+        }
+
+        const calcForm = document.getElementById('calcForm');
+        const firstDayInput = document.getElementById('firstDay');
+        const shiftTypeInput = document.getElementById('shiftType');
+        const hoursInput = document.getElementById('hoursPerShift');
+        const monthsInput = document.getElementById('monthsCount');
+        const fixedSalaryInput = document.getElementById('fixedMonthlySalary');
+        const salaryInput = document.getElementById('salaryPerShift');
+        const advanceDayInput = document.getElementById('advanceDay');
+        const advancePercentInput = document.getElementById('advancePercent');
+        const paycheckDayInput = document.getElementById('paycheckDay');
+        const calcBtn = document.getElementById('calcBtn');
+        const todayBtn = document.getElementById('todayBtn');
+
+        const calcSound = document.getElementById('calcSound');
+        calcSound.loop = false;
+
+        fixedSalaryInput.addEventListener('focus', function () {
+            if (this.value === '0') this.value = '';
         });
 
-        function addSwipeNavigation(container, type) {
-            let startX = 0;
-            let startY = 0;
+        fixedSalaryInput.addEventListener('blur', function () {
+            if (this.value.trim() === '') this.value = '0';
+        });
 
-            container.addEventListener('touchstart', e => {
-                startX = e.changedTouches[0].clientX;
-                startY = e.changedTouches[0].clientY;
-            }, { passive: true });
-
-            container.addEventListener('touchend', e => {
-                const endX = e.changedTouches[0].clientX;
-                const endY = e.changedTouches[0].clientY;
-
-                const diffX = startX - endX;
-                const diffY = startY - endY;
-
-                if (Math.abs(diffX) > 50 && Math.abs(diffX) > Math.abs(diffY)) {
-                    if (diffX > 0) {
-                        if (type === 'start') viewStart = shiftMonth(viewStart, +1);
-                        else viewEnd = shiftMonth(viewEnd, +1);
-                    } else {
-                        if (type === 'start') viewStart = shiftMonth(viewStart, -1);
-                        else viewEnd = shiftMonth(viewEnd, -1);
-                    }
-
-                    addEasterForYear(type === 'start' ? viewStart.getFullYear() : viewEnd.getFullYear());
-                    renderAll();
-                }
-            });
+        function setTodayAsFirstDay(skipEvent = false) {
+            const today = new Date();
+            const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+            firstDayInput.value = iso;
+            if (!skipEvent) firstDayInput.dispatchEvent(new Event('input', { bubbles: true }));
         }
 
-        addSwipeNavigation(startDays, 'start');
-        addSwipeNavigation(endDays, 'end');
+        function countShiftsInCurrentMonth(baseFirstWorkDay, shiftType) {
+            const pattern = getPattern(shiftType);
+            const now = new Date();
+            const year = now.getFullYear();
+            const monthIndex = now.getMonth();
+            const monthStart = new Date(year, monthIndex, 1);
+            const monthEnd = endOfMonth(monthStart);
+
+            function isWorkDay(date) {
+                if (shiftType === '5/2') {
+                    const wd = date.getDay();
+                    return wd >= 1 && wd <= 5;
+                } else {
+                    const baseUtc = Date.UTC(baseFirstWorkDay.getFullYear(), baseFirstWorkDay.getMonth(), baseFirstWorkDay.getDate());
+                    const currentUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+                    const diffDays = Math.round((currentUtc - baseUtc) / 86400000);
+                    const patternLength = pattern.length;
+                    const idx = ((diffDays % patternLength) + patternLength) % patternLength;
+                    return pattern[idx];
+                }
+            }
+
+            let shiftsCount = 0;
+            for (let d = new Date(monthStart); d <= monthEnd; d = addDays(d, 1)) {
+                if (isWorkDay(d)) shiftsCount++;
+            }
+            return shiftsCount;
+        }
+
+        function calculateShiftSalary() {
+            if (!firstDayInput.value) setTodayAsFirstDay(true);
+            const firstWorkDay = new Date(firstDayInput.value + 'T00:00:00');
+            const shiftType = shiftTypeInput.value;
+            const fixedMonthlySalary = parseInt(fixedSalaryInput.value || '0', 10);
+            const shiftsInMonth = countShiftsInCurrentMonth(firstWorkDay, shiftType);
+            let salaryPerShift = 0;
+            if (fixedMonthlySalary > 0 && shiftsInMonth > 0) salaryPerShift = fixedMonthlySalary / shiftsInMonth;
+            salaryInput.value = salaryPerShift > 0 ? formatCurrency(salaryPerShift) : '0';
+        }
+
+        function buildCalendarForMonth(baseFirstWorkDay, shiftType, hoursPerShift, year, monthIndex, advanceDay, paycheckDay) {
+            const pattern = getPattern(shiftType);
+            const nightFlag = isNight(shiftType);
+            const monthStart = new Date(year, monthIndex, 1);
+            const monthEnd = endOfMonth(monthStart);
+            const monthDaysCount = monthEnd.getDate();
+
+            function isWorkDay(date) {
+                if (shiftType === '5/2') {
+                    const wd = date.getDay();
+                    return wd >= 1 && wd <= 5;
+                } else {
+                    const baseUtc = Date.UTC(baseFirstWorkDay.getFullYear(), baseFirstWorkDay.getMonth(), baseFirstWorkDay.getDate());
+                    const currentUtc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+                    const diffDays = Math.round((currentUtc - baseUtc) / 86400000);
+                    const patternLength = pattern.length;
+                    const idx = ((diffDays % patternLength) + patternLength) % patternLength;
+                    return pattern[idx];
+                }
+            }
+            const days = [];
+            let shiftsCount = 0;
+            for (let d = new Date(monthStart); d <= monthEnd; d = addDays(d, 1)) {
+                const work = isWorkDay(d);
+                if (work) shiftsCount++;
+                let isAdvanceDay = (advanceDay > 0 && d.getDate() === advanceDay);
+                let isPaycheckDay = (paycheckDay > 0 && d.getDate() === paycheckDay);
+                days.push({ date: new Date(d), work, isAdvanceDay, isPaycheckDay });
+            }
+
+            const totalHours = shiftsCount * hoursPerShift;
+            const ruMonths = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            const ruWeekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+            const wrap = document.createElement('div');
+            wrap.className = 'calendar';
+
+            const header = document.createElement('div');
+            header.className = 'cal-header';
+            header.innerHTML =
+                `<div class="cal-title">${ruMonths[monthIndex]} ${year}</div>` +
+                `<div class="cal-stats"><span style="font-weight:800;">Дней:</span><span style="margin-left:6px;">${monthDaysCount}</span><span style="margin-left:14px;font-weight:800;">Смен:</span><span style="margin-left:6px;">${shiftsCount}</span></div>`;
+            wrap.appendChild(header);
+
+            const grid = document.createElement('div');
+            grid.className = 'cal-grid';
+
+            ruWeekdays.forEach(w => {
+                const wd = document.createElement('div');
+                wd.className = 'cal-weekday';
+                wd.textContent = w;
+                grid.appendChild(wd);
+            });
+
+            const firstWeekday = (monthStart.getDay() + 6) % 7;
+            for (let i = 0; i < firstWeekday; i++) grid.appendChild(document.createElement('div'));
+
+            days.forEach(({ date, work, isAdvanceDay, isPaycheckDay }) => {
+                const cell = document.createElement('div');
+                let classes = 'day ' + (work ? 'shift' : 'rest');
+                if (isAdvanceDay || isPaycheckDay) classes += ' pay-day';
+                cell.className = classes;
+
+                const num = document.createElement('div');
+                num.className = 'day-number';
+                num.textContent = date.getDate();
+
+                const badge = document.createElement('div');
+                badge.className = 'badge';
+
+                if (work) {
+                    badge.textContent = nightFlag ? 'Ночная смена' : 'Смена';
+                    if (nightFlag) cell.classList.add('night');
+                } else {
+                    badge.textContent = 'Выходной';
+                    badge.style.background = '#ffd400';
+                }
+
+                cell.appendChild(num);
+                cell.appendChild(badge);
+                grid.appendChild(cell);
+            });
+
+            wrap.appendChild(grid);
+            return { element: wrap, shiftsCount, totalHours };
+        }
+
+        const calendarsRoot = document.getElementById('calendars');
+        const shiftsInMonthEl = document.getElementById('shiftsInMonth');
+        const totalHoursEl = document.getElementById('totalHours');
+        const salaryInMonthEl = document.getElementById('salaryInMonth');
+        const advanceAmountEl = document.getElementById('advanceAmount');
+        const paycheckAmountEl = document.getElementById('paycheckAmount');
+        const totalSalaryOverallEl = document.getElementById('totalSalaryOverall');
+
+        function renderMonths(firstWorkDay, shiftType, hoursPerShift, fixedMonthlySalary, advanceDay, advancePercent, paycheckDay, monthsCount) {
+            calendarsRoot.innerHTML = '';
+            let firstMonthShifts = 0;
+            let overallHours = 0;
+            const start = new Date(firstWorkDay.getFullYear(), firstWorkDay.getMonth(), 1);
+
+            for (let i = 0; i < monthsCount; i++) {
+                const dt = new Date(start.getFullYear(), start.getMonth() + i, 1);
+                const { element, shiftsCount, totalHours } = buildCalendarForMonth(
+                    firstWorkDay, shiftType, hoursPerShift,
+                    dt.getFullYear(), dt.getMonth(), advanceDay, paycheckDay
+                );
+                calendarsRoot.appendChild(element);
+                overallHours += totalHours;
+                if (i === 0) firstMonthShifts = shiftsCount;
+            }
+
+            const advance = Math.round(fixedMonthlySalary * (advancePercent / 100));
+            const paycheck = fixedMonthlySalary - advance;
+
+            shiftsInMonthEl.textContent = firstMonthShifts;
+            totalHoursEl.textContent = overallHours;
+            salaryInMonthEl.textContent = fixedMonthlySalary > 0 ? formatCurrency(fixedMonthlySalary) + ' ₽' : '—';
+            totalSalaryOverallEl.textContent = (fixedMonthlySalary * monthsCount) > 0 ? formatCurrency(fixedMonthlySalary * monthsCount) + ' ₽' : '—';
+            advanceAmountEl.textContent = advance > 0 ? formatCurrency(advance) + ' ₽' : '—';
+            paycheckAmountEl.textContent = paycheck > 0 ? formatCurrency(paycheck) + ' ₽' : '—';
+        }
+
+        function setAllDefaults() {
+            calcForm.reset();
+            setTodayAsFirstDay();
+            shiftTypeInput.value = '2/2';
+            monthsInput.value = '1';
+            fixedSalaryInput.value = '0';
+            salaryInput.value = '0';
+            hoursInput.value = '0';
+            advanceDayInput.value = '0';
+            advancePercentInput.value = '0';
+            paycheckDayInput.value = '0';
+        }
+
+        function triggerCalc() {
+            calcSound.pause();
+            calcSound.currentTime = 0;
+            calcSound.play().catch(() => { });
+
+            if (!musicEnabled) {
+                musicEnabled = true;
+                document.getElementById('musicToggle').textContent = "🔊";
+            }
+            startMusicIfNeeded();
+
+            calculateShiftSalary();
+            const firstWorkDay = new Date(firstDayInput.value + 'T00:00:00');
+            const shiftType = shiftTypeInput.value;
+            const hoursPerShift = parseInt(hoursInput.value, 10);
+            const fixedMonthlySalary = parseInt(fixedSalaryInput.value || '0', 10);
+            const advanceDay = parseInt(advanceDayInput.value, 10);
+            const advancePercent = parseInt(advancePercentInput.value, 10);
+            const paycheckDay = parseInt(paycheckDayInput.value, 10);
+            const monthsCount = parseInt(monthsInput.value || '1', 10);
+
+            renderMonths(firstWorkDay, shiftType, hoursPerShift, fixedMonthlySalary, advanceDay, advancePercent, paycheckDay, monthsCount);
+        }
+
+        fixedSalaryInput.addEventListener('input', calculateShiftSalary);
+        firstDayInput.addEventListener('input', calculateShiftSalary);
+        shiftTypeInput.addEventListener('input', calculateShiftSalary);
+        calcBtn.addEventListener('click', triggerCalc);
+        todayBtn.addEventListener('click', () => {
+            setAllDefaults();
+            setTimeout(triggerCalc, 50);
+        });
+
+        (function setup() {
+            generateOptions(hoursInput, 1, 24);
+            generateOptions(advanceDayInput, 1, 31);
+            generateOptions(paycheckDayInput, 1, 31);
+            generateOptions(advancePercentInput, 1, 100);
+            setAllDefaults();
+            initSeasons('auto');
+            setTimeout(triggerCalc, 100);
+        })();
+
+        function generateStars() {
+            const container = document.getElementById('night-stars');
+            container.innerHTML = '';
+
+            for (let i = 0; i < 80; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                star.style.top = Math.random() * 100 + '%';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.animationDelay = (Math.random() * 2) + 's';
+                container.appendChild(star);
+            }
+        }
+
+        generateStars();
+
+        (function () {
+            const closeAll = () => {
+                document.querySelectorAll('.field-tooltip.active').forEach(el => {
+                    el.classList.remove('active');
+                });
+            };
+
+            const handleTooltip = function (event) {
+                const tooltip = event.target.closest('.field-tooltip');
+                const isMobile = window.innerWidth <= 480;
+
+                if (tooltip) {
+                    if (isMobile) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        tooltip.classList.toggle('active');
+                    } else {
+                        tooltip.classList.remove('active');
+                    }
+                } else {
+                    closeAll();
+                }
+            };
+
+            document.addEventListener('click', handleTooltip);
+            document.addEventListener('touchstart', handleTooltip, { passive: false });
+
+            window.addEventListener('scroll', function () {
+                if (window.innerWidth <= 480) {
+                    closeAll();
+                }
+            }, { passive: true });
+        })();
 
         const cityRegistry = {
             "Куртамыш": { lat: 54.910156, lon: 64.427990 },
@@ -1981,138 +1834,32 @@
             "Челябинск": { lat: 55.159902, lon: 61.402554 },
             "Екатеринбург": { lat: 56.837435, lon: 60.597636 },
             "Москва": { lat: 55.755864, lon: 37.617698 },
-            "Санкт-Петербург": { lat: 59.938784, lon: 30.314997, },
-            "Новосибирск": { lat: 55.030204, lon: 82.920430, }
+            "Санкт-Петербург": { lat: 59.938784, lon: 30.314997 },
+            "Новосибирск": { lat: 55.030204, lon: 82.920430 }
         };
 
-        const weatherCitySelect = document.querySelector("#weatherCitySelect");
-        const weatherCurrentIcon = document.querySelector("#weatherCurrentIcon");
-        const weatherCurrentTemp = document.querySelector("#weatherCurrentTemp");
-        const weatherCurrentDesc = document.querySelector("#weatherCurrentDesc");
-        const weatherCurrentExtra = document.querySelector("#weatherCurrentExtra");
-        const weatherHourlyContainer = document.querySelector("#weatherHourlyContainer");
-
-        if (weatherCitySelect) {
-            Object.keys(cityRegistry).forEach(cityName => {
-                const opt = document.createElement("option");
-                opt.value = cityName;
-                opt.textContent = cityName;
-                weatherCitySelect.appendChild(opt);
-            });
-
-            weatherCitySelect.addEventListener("change", (event) => {
-                initWeather(event.target.value);
-            });
-        }
-
-        function getSunPhaseAndCompass(currentTimeStr, sunriseStr, sunsetStr) {
-            if (!sunriseStr || !sunsetStr) return "☀️ День в разгаре";
-
-            const toMinutes = (timeStr) => {
-                const [h, m] = timeStr.split(':').map(Number);
-                return h * 60 + m;
+        function Icon(code, isDay = 1) {
+            const icons = {
+                0: isDay ? "☀️" : "🌙",
+                1: isDay ? "☀️" : "🌙",
+                2: isDay ? "🌤️" : "☁️",
+                3: "☁️",
+                45: "🌫️", 48: "🌫️",
+                51: "🌧️", 53: "🌧️", 55: "🌧️",
+                61: "🌧️", 63: "🌧️", 65: "🌧️",
+                71: "🌨️", 73: "❄️", 75: "❄️",
+                95: "⛈️"
             };
-
-            const nowM = toMinutes(currentTimeStr);
-            const riseM = toMinutes(sunriseStr);
-            const setM = toMinutes(sunsetStr);
-
-            const dayDuration = setM - riseM;
-            const nightDuration = (24 * 60) - dayDuration;
-
-            if (nowM < riseM - 60) {
-                const elapsedNight = (24 * 60) - setM + nowM;
-                const progress = Math.min(100, Math.max(0, Math.round((elapsedNight / nightDuration) * 100)));
-                return `🌌 Глубокая ночь (звёздный компас, ${progress}%)`;
-            }
-            if (nowM >= riseM - 60 && nowM < riseM) {
-                const elapsed = nowM - (riseM - 60);
-                const progress = Math.round((elapsed / 60) * 100);
-                return `🌅 Утренние сумерки (рассвет близко, ${progress}%)`;
-            }
-            if (nowM >= riseM && nowM < riseM + 120) {
-                const elapsed = nowM - riseM;
-                const progress = Math.round((elapsed / 120) * 100);
-                return `🌤️ Утреннее солнце (золотой час, ${progress}%)`;
-            }
-            if (nowM >= riseM + 120 && nowM < setM - 120) {
-                const dayDuration = setM - riseM;
-                const elapsed = nowM - riseM;
-                const progress = Math.round((elapsed / dayDuration) * 100);
-                return `☀️ Зенит / Полдень (солнце на ${progress}%)`;
-            }
-            if (nowM >= setM - 120 && nowM < setM) {
-                const elapsed = nowM - (setM - 120);
-                const progress = Math.round((elapsed / 120) * 100);
-                return `🌇 Закат (вечерний золотой час, ${progress}%)`;
-            }
-            if (nowM >= setM && nowM <= setM + 60) {
-                const elapsed = nowM - setM;
-                const progress = Math.round((elapsed / 60) * 100);
-                return `🌆 Вечерние сумерки (${progress}%)`;
-            }
-
-            const elapsedNight = nowM - setM;
-            const totalNightPart = (24 * 60) - setM + riseM - 60;
-            const progress = totalNightPart > 0 ? Math.min(100, Math.max(0, Math.round((elapsedNight / totalNightPart) * 100))) : 0;
-            return `🌙 Ночные сумерки (${progress}%)`;
+            return icons[code] || (isDay ? "☀️" : "🌙");
         }
 
-        function getTimeUntilNextEvent(currentTimeStr, sunriseStr, sunsetStr) {
-            const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-            const nowM = toMinutes(currentTimeStr);
-            const riseM = toMinutes(sunriseStr);
-            const setM = toMinutes(sunsetStr);
-
-            let targetM, label;
-            if (nowM >= riseM && nowM < setM) {
-                targetM = setM;
-                label = "до заката";
-            } else {
-                targetM = nowM > setM ? (24 * 60) + riseM : riseM;
-                label = "до рассвета";
-            }
-
-            let diffM = targetM - (nowM > setM && targetM === riseM ? 0 : nowM);
-            if (diffM < 0) diffM += 24 * 60;
-
-            const hours = Math.floor(diffM / 60);
-            const mins = diffM % 60;
-
-            return `⏳ Осталось ${hours}ч ${mins}мин ${label}`;
-        }
-
-        async function loadLastYearWeather(lat, lon, currentTemp) {
-            const now = new Date();
-            const lastYearDate = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
-            const dateStr = lastYearDate.toISOString().split('T')[0];
-
-            const archiveUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${dateStr}&end_date=${dateStr}&hourly=temperature_2m`;
-
-            try {
-                const res = await fetch(archiveUrl);
-                const data = await res.json();
-                if (data && data.hourly && data.hourly.temperature_2m) {
-                    const hour = now.getHours();
-                    const lastYearTemp = Math.round(data.hourly.temperature_2m[hour]);
-
-                    const diff = Math.round(currentTemp) - lastYearTemp;
-                    const timeMachineEl = document.getElementById("timeMachineCompare");
-
-                    if (timeMachineEl) {
-                        let text = `📅 Год назад: ${lastYearTemp}° `;
-                        if (diff > 0) text += `(сегодня теплее на ${diff}° 🔥)`;
-                        else if (diff < 0) text += `(сегодня холоднее на ${Math.abs(diff)}° 🧊)`;
-                        else text += `(температура точно такая же 🎯)`;
-
-                        timeMachineEl.textContent = text;
-                    }
-                }
-            } catch (e) {
-                console.log("Машина времени временно недоступна", e);
-                const timeMachineEl = document.getElementById("timeMachineCompare");
-                if (timeMachineEl) timeMachineEl.textContent = "📅 Машина времени: архив недоступен";
-            }
+        function WeatherText(code) {
+            const texts = {
+                0: "Ясно", 1: "Преимущественно ясно", 2: "Переменная облачность", 3: "Пасмурно",
+                45: "Туман", 48: "Густой туман", 51: "Слабая морось", 61: "Небольшой дождь",
+                63: "Умеренный дождь", 65: "Сильный дождь", 71: "Слабый снег", 73: "Снегопад", 95: "Гроза"
+            };
+            return texts[code] || "Погода";
         }
 
         function WindDir(deg) {
@@ -2126,225 +1873,96 @@
             return "СЗ";
         }
 
-        function WeatherText(code) {
-            const texts = {
-                0: "Ясно",
-                1: "Преимущественно ясно",
-                2: "Переменная облачность",
-                3: "Пасмурно",
-                45: "Туман", 48: "Густой туман",
-                51: "Слабая морось", 53: "Умеренная морось", 55: "Плотная морось",
-                61: "Небольшой дождь", 63: "Умеренный дождь", 65: "Сильный дождь",
-                71: "Слабый снег", 73: "Снег", 75: "Сильный снег",
-                77: "Снежная крупа",
-                80: "Слабый ливень", 81: "Ливневый дождь", 82: "Сильный ливень",
-                85: "Слабый ливневый снег", 86: "Сильный ливневый снег",
-                95: "Гроза", 96: "Гроза с градом", 99: "Сильная гроза с градом"
-            };
-            return texts[code] || "Погода";
-        }
+        function getSunPhaseAndCompass(currentTimeStr, sunriseStr, sunsetStr) {
+            if (!sunriseStr || !sunsetStr) return "☀️ День в разгаре";
+            const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+            const nowM = toMinutes(currentTimeStr);
+            const riseM = toMinutes(sunriseStr);
+            const setM = toMinutes(sunsetStr);
 
-        function Icon(code, isDay = 1) {
-            const icons = {
-                0: isDay ? "☀️" : "🌙",
-                1: isDay ? "☀️" : "🌙",
+            const dayDuration = setM - riseM;
+            const nightDuration = (24 * 60) - dayDuration;
 
-                2: isDay ? "🌤️" : "☁️",
-
-                3: "☁️",
-
-                45: "🌫️", 48: "🌫️",
-                51: "🌧️", 53: "🌧️", 55: "🌧️",
-                61: "🌧️", 63: "🌧️", 65: "🌧️",
-                71: "🌨️", 73: "❄️", 75: "❄️",
-                95: "⛈️"
-            };
-
-            return icons[code] || (isDay ? "☀️" : "🌙");
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            initWeather();
-            setInterval(initWeather, 900000);
-        });
-
-        async function initWeather(cityName = "Куртамыш") {
-            const cityData = cityRegistry[cityName];
-
-            if (cityData) {
-                await loadWeather(cityData.lat, cityData.lon);
-
-                const cityLabel = document.querySelector('.city-name');
-                if (cityLabel) cityLabel.innerText = cityName;
+            if (nowM < riseM - 60) {
+                const nightPassed = nowM + (24 * 60 - setM);
+                const percent = Math.round((nightPassed / nightDuration) * 100);
+                return `🌌 Глубокая ночь (звёздный компас, ${percent}%)`;
             }
+            if (nowM >= riseM - 60 && nowM < riseM) {
+                const p = Math.round(((nowM - (riseM - 60)) / 60) * 100);
+                return `🌅 Утренние сумерки (${p}%)`;
+            }
+            if (nowM >= riseM && nowM < riseM + 120) {
+                const p = Math.round(((nowM - riseM) / 120) * 100);
+                return `🌤️ Утреннее солнце (${p}%)`;
+            }
+            if (nowM >= riseM + 120 && nowM < setM - 120) {
+                const elapsed = nowM - (riseM + 120);
+                const total = (setM - 120) - (riseM + 120);
+                const p = total > 0 ? Math.round((elapsed / total) * 100) : 50;
+                return `☀️ Зенит / Полдень (${p}%)`;
+            }
+            if (nowM >= setM - 120 && nowM < setM) {
+                const p = Math.round(((nowM - (setM - 120)) / 120) * 100);
+                return `🌇 Закат (${p}%)`;
+            }
+            const nightPassed = nowM - setM;
+            const percent = Math.round((nightPassed / nightDuration) * 100);
+            return `🌌 Глубокая ночь (звёздный компас, ${percent}%)`;
         }
 
-        async function loadWeather(lat, lon) {
-            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,weather_code,is_day,precipitation&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code&past_days=1&timezone=auto`;
+        function getTimeUntilNextEvent(currentTimeStr, sunriseStr, sunsetStr) {
+            const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+            const nowM = toMinutes(currentTimeStr);
+            const riseM = toMinutes(sunriseStr);
+            const setM = toMinutes(sunsetStr);
 
+            let targetM, label;
+            if (nowM >= riseM && nowM < setM) {
+                targetM = setM;
+                label = "до заката";
+            } else {
+                targetM = nowM >= setM ? (24 * 60) + riseM : riseM;
+                label = "до рассвета";
+            }
+
+            let diffM = targetM - nowM;
+            if (diffM < 0) diffM += 24 * 60;
+
+            const hours = Math.floor(diffM / 60);
+            const mins = diffM % 60;
+            return `⏳ Осталось ${hours}ч ${mins}мин ${label}`;
+        }
+
+        function getTimeUntilNextEvent(currentTimeStr, sunriseStr, sunsetStr) {
+            const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+            const nowM = toMinutes(currentTimeStr);
+            const riseM = toMinutes(sunriseStr);
+            const setM = toMinutes(sunsetStr);
+            let targetM, label;
+            if (nowM >= riseM && nowM < setM) { targetM = setM; label = "до заката"; }
+            else { targetM = nowM > setM ? (24 * 60) + riseM : riseM; label = "до рассвета"; }
+            let diffM = targetM - (nowM > setM && targetM === riseM ? 0 : nowM);
+            if (diffM < 0) diffM += 24 * 60;
+            return `⏳ Осталось ${Math.floor(diffM / 60)}ч ${diffM % 60}мин ${label}`;
+        }
+
+        async function loadLastYearWeather(lat, lon, currentTemp) {
+            const now = new Date();
+            const lastYearDate = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+            const dateStr = lastYearDate.toISOString().split('T')[0];
             try {
-                const response = await fetch(url);
-                const data = await response.json();
-                if (!data?.current || !data?.hourly) return;
-
-                const cur = data.current;
-                const now = new Date();
-                const hourIdx = now.getHours();
-                const todayIdx = hourIdx + 24;
-
-                const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-
-                setTxt("weatherCurrentTemp", `${Math.round(cur.temperature_2m)}°`);
-                setTxt("weatherCurrentDesc", WeatherText(cur.weather_code));
-                const iconEl = document.getElementById("weatherCurrentIcon");
-                if (iconEl) iconEl.textContent = Icon(cur.weather_code, cur.is_day);
-
-                setTxt("feelsLikeTemp", Math.round(cur.apparent_temperature));
-
-                const yestApparent = Math.round(data.hourly.apparent_temperature[hourIdx]);
-                const yestEl = document.getElementById("yesterdayFeelsLike");
-                if (yestEl) yestEl.textContent = `Вчера в это время ощущалось: ${yestApparent}°`;
-
-                const diff = Math.round(cur.temperature_2m) - Math.round(data.hourly.temperature_2m[hourIdx]);
-                const compEl = document.getElementById("compareFeelsLike");
-                if (compEl) {
-                    if (diff > 0) {
-                        compEl.textContent = `Сегодня теплее на ${diff}°`;
-                        compEl.style.color = "#FF0000";
-                    } else if (diff < 0) {
-                        compEl.textContent = `Сегодня холоднее на ${Math.abs(diff)}°`;
-                        compEl.style.color = "#007BFF";
-                    } else {
-                        compEl.textContent = "Сегодня так же, как вчера";
-                        compEl.style.color = "#008000";
-                    }
-                    compEl.style.fontWeight = "bold";
-                }
-
-                const wind = Math.round(cur.wind_speed_10m * 0.4 * 10) / 10;
-                const press = Math.round(cur.surface_pressure * 0.750062);
-                const precipitationInfo = getPrecipitationText(data.hourly, todayIdx);
-
-                const extra = document.getElementById("weatherCurrentExtra");
-                if (extra) {
-                    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-                    let isWifi = true;
-
-                    if (connection) {
-                        if (connection.type === 'cellular' ||
-                            (connection.effectiveType && (connection.effectiveType.includes('2g') || connection.effectiveType.includes('3g')))) {
-                            isWifi = false;
-                        }
-                    }
-
-                    extra.innerHTML = `
-                Ветер: ${wind} м/с, ${WindDir(cur.wind_direction_10m)}<br>
-                Давление: ${press} мм рт. ст.<br>
-                Влажность: ${cur.relative_humidity_2m}% | Осадки: ${cur.precipitation} мм<br>
-                <b style="color: #007BFF;">${precipitationInfo}</b><br>
-                Макс. сегодня: ${Math.round(data.daily.temperature_2m_max[1])}°
-            `;
-
-                    if (precipitationInfo.includes(":00")) {
-                        const bTag = extra.querySelector('b');
-                        if (bTag) bTag.style.color = "#4B0082";
+                const res = await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${dateStr}&end_date=${dateStr}&hourly=temperature_2m`);
+                const data = await res.json();
+                if (data?.hourly?.temperature_2m) {
+                    const lastYearTemp = Math.round(data.hourly.temperature_2m[now.getHours()]);
+                    const diff = Math.round(currentTemp) - lastYearTemp;
+                    const el = document.getElementById("timeMachineCompare");
+                    if (el) {
+                        el.textContent = `📅 Год назад: ${lastYearTemp}° ` + (diff > 0 ? `(теплее на ${diff}° 🔥)` : diff < 0 ? `(холоднее на ${Math.abs(diff)}° 🧊)` : `(такая же температура 🎯)`);
                     }
                 }
-
-                if (data.daily?.sunrise?.[1] && data.daily?.sunset?.[1]) {
-                    const sunriseTime = data.daily.sunrise[1].split('T')[1];
-                    const sunsetTime = data.daily.sunset[1].split('T')[1];
-
-                    document.getElementById('sunriseTime').innerText = sunriseTime;
-                    document.getElementById('sunsetTime').innerText = sunsetTime;
-
-                    const currentStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
-
-                    const phaseText = getSunPhaseAndCompass(currentStr, sunriseTime, sunsetTime);
-                    const phaseEl = document.getElementById('sunPhaseDisplay');
-                    if (phaseEl) phaseEl.innerText = phaseText;
-
-                    const timerEl = document.getElementById('timeUntilNext');
-                    if (timerEl) timerEl.innerText = getTimeUntilNextEvent(currentStr, sunriseTime, sunsetTime);
-
-                    const musicBtn = document.getElementById('musicBtn');
-                    const greetingEl = document.querySelector('.welcome-text');
-
-                    if (currentStr > sunsetTime || currentStr < sunriseTime) {
-                        if (greetingEl) greetingEl.innerText = "Доброй ночи! 🌙";
-                        if (musicBtn) { musicBtn.style.borderColor = "#ff00ff"; musicBtn.style.boxShadow = "0 0 15px #ff00ff"; }
-                    } else {
-                        if (greetingEl) greetingEl.innerText = "Добрый день! ☀️";
-                        if (musicBtn) { musicBtn.style.borderColor = "#adff2f"; musicBtn.style.boxShadow = "0 0 15px #adff2f"; }
-                    }
-                }
-
-                const adviceEl = document.getElementById("weatherAdvice");
-                if (adviceEl) {
-                    const t = Math.round(cur.temperature_2m);
-                    const code = cur.weather_code;
-                    let advice = "";
-
-                    adviceEl.style.fontWeight = "800";
-                    adviceEl.style.fontSize = "1.2rem";
-                    adviceEl.style.textShadow = "2px 2px 4px rgba(0,0,0,0.8), -1px -1px 0 #000";
-
-                    if (code >= 95) {
-                        advice = "⚡ Гроза! Лучше остаться дома.";
-                        adviceEl.style.color = "#ff4d4d";
-                    } else if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) {
-                        advice = "☔ Идет дождь, возьми зонтик!";
-                        adviceEl.style.color = "#4db8ff";
-                    } else if ([71, 73, 75, 85, 86].includes(code)) {
-                        advice = "🌨️ Снег! Одевайся теплее.";
-                        adviceEl.style.color = "#ffffff";
-                    } else {
-                        if (t < -15) {
-                            advice = "❄️ Сильный мороз! Надень теплую куртку и шапку.";
-                            adviceEl.style.color = "#33ccff";
-                        } else if (t < 5) {
-                            advice = "🧥 Холодно, не забудь куртку и шапку.";
-                            adviceEl.style.color = "#00ffff";
-                        } else if (t < 18) {
-                            advice = "🍃 Прохладно, накинь кофту или ветровку.";
-                            adviceEl.style.color = "#ff9933";
-                        } else if (t < 27) {
-                            advice = "👕 Тепло! Идеальная погода для футболки.";
-                            adviceEl.style.color = "#FFFF00";
-                        } else {
-                            advice = "🥵 Жарко! Пей больше воды и будь в тени.";
-                            adviceEl.style.color = "#ff3300";
-                        }
-                    }
-                    adviceEl.textContent = advice;
-                }
-
-                renderHourly(data);
-                renderSevenDays(data);
-                loadLastYearWeather(lat, lon, cur.temperature_2m);
-            } catch (e) { console.error("Ошибка:", e); }
-        }
-
-        function renderSevenDays(data) {
-            const container = document.getElementById("weatherSevenDaysContainer");
-            if (!container || !data.daily) return;
-            container.innerHTML = "";
-
-            const daily = data.daily;
-            for (let i = 1; i < daily.time.length; i++) {
-                const date = new Date(daily.time[i]);
-                const dayLabel = i === 1 ? "Сегодня" : WEEKDAYS[(date.getDay() === 0 ? 6 : date.getDay() - 1)];
-
-                const card = document.createElement("div");
-                card.className = "weather-hour-card"; // Используем ваш существующий класс для стиля
-                card.innerHTML = `
-            <div class="weather-hour-time">${dayLabel}</div>
-            <div class="weather-hour-icon">${Icon(daily.weather_code[i], 1)}</div>
-            <div class="weather-hour-temp">${Math.round(daily.temperature_2m_max[i])}°</div>
-            <div class="weather-hour-meta" style="color:var(--muted)">${Math.round(daily.temperature_2m_min[i])}°</div>
-        `;
-                container.appendChild(card);
-            }
+            } catch (e) { console.log("Архив погоды недоступен"); }
         }
 
         function getPrecipitationText(hourly, startIndex) {
@@ -2367,132 +1985,212 @@
 
             if (start === -1) return "Осадков не ожидается";
 
-            if (code >= 95) {
-                type = "Гроза ⚡";
-            } else if (code >= 80 && code <= 82) {
-                type = "Ливень 🌧️";
-            } else if (code >= 61 && code <= 65) {
-                type = "Дождь 💧";
-            } else if (code >= 51 && code <= 57) {
-                type = "Небольшой дождь 💧";
-            } else if (code >= 71 && code <= 77) {
-                type = "Снег ❄️";
-            } else if (code === 66 || code === 67) {
-                type = "Снег с дождём 🌨️";
-            } else {
-                type = "Осадки";
-            }
+            let type = "Осадки";
+            if (code >= 95) type = "Гроза ⚡";
+            else if (code >= 80 && code <= 82) type = "Ливень 🌧️";
+            else if (code >= 61 && code <= 65) type = "Дождь 💧";
+            else if (code >= 51 && code <= 57) type = "Небольшой дождь 💧";
+            else if (code >= 71 && code <= 77) type = "Снегопад ❄️";
 
             const formatTime = (idx) => `${idx % 24}:00`;
             return `${type} с ${formatTime(start)} до ${formatTime(end)}`;
         }
 
-        function renderHourly(data) {
-            const container = document.getElementById("weatherHourlyContainer") ||
-                document.getElementById("hourly-forecast") ||
-                document.querySelector(".weather-hourly");
+        async function loadWeather(lat, lon) {
+            const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,weather_code,is_day,precipitation&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code&past_days=1&timezone=auto`;
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                if (!data?.current || !data?.hourly) return;
 
-            if (!container) return;
+                const cur = data.current;
+                const now = new Date();
+                const hourIdx = now.getHours();
+                const todayIdx = hourIdx + 24;
 
-            container.innerHTML = "";
-            const hours = data.hourly.time;
-            const now = new Date();
+                const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
 
-            const currentHourStr = now.getFullYear() + "-" +
-                String(now.getMonth() + 1).padStart(2, '0') + "-" +
-                String(now.getDate()).padStart(2, '0') + "T" +
-                String(now.getHours()).padStart(2, '0') + ":00";
+                setTxt("weatherCurrentTemp", `${Math.round(cur.temperature_2m)}°`);
+                setTxt("weatherCurrentDesc", WeatherText(cur.weather_code));
 
-            let idx = hours.findIndex(t => t.startsWith(currentHourStr));
-            if (idx === -1) idx = 0;
+                const iconEl = document.getElementById("weatherCurrentIcon");
+                if (iconEl) iconEl.textContent = Icon(cur.weather_code, cur.is_day);
 
-            for (let i = idx; i < idx + 24 && i < hours.length; i++) {
-                const t = new Date(hours[i]);
-                const card = document.createElement("div");
-                card.className = "weather-hour-card";
-                card.innerHTML = `
-            <div class="weather-hour-time">${String(t.getHours()).padStart(2, "0")}:00</div>
-            <div class="weather-hour-icon">${Icon(data.hourly.weather_code[i], data.hourly.is_day[i])}</div>
-            <div class="weather-hour-temp">${Math.round(data.hourly.temperature_2m[i])}°</div>
-            <div class="weather-hour-meta">💧 ${data.hourly.precipitation_probability[i] || 0}%</div>
-            `;
-                container.appendChild(card);
-            }
+                setTxt("feelsLikeTemp", Math.round(cur.apparent_temperature));
 
-            if (typeof updateArrows === "function") updateArrows();
-        }
+                const yestApparent = Math.round(data.hourly.apparent_temperature[hourIdx]);
+                const yestEl = document.getElementById("yesterdayFeelsLike");
+                if (yestEl) yestEl.textContent = `Вчера в это время ощущалось: ${yestApparent}°`;
 
-        if (weatherCitySelect) {
-            weatherCitySelect.addEventListener("change", () => {
-                const [lat, lon] = weatherCitySelect.value.split(",");
-                loadWeather(lat, lon);
-            });
-
-            const [lat0, lon0] = weatherCitySelect.value.split(",");
-            loadWeather(lat0, lon0);
-        }
-
-        const hourlyScroll = document.getElementById("weatherHourlyContainer");
-        const btnPrev = document.getElementById("hour-prev");
-        const btnNext = document.getElementById("hour-next");
-
-        btnPrev.addEventListener("click", () => {
-            hourlyScroll.scrollBy({
-                left: -200,
-                behavior: "smooth"
-            });
-        });
-
-        btnNext.addEventListener("click", () => {
-            hourlyScroll.scrollBy({
-                left: 200,
-                behavior: "smooth"
-            });
-        });
-
-        document.addEventListener('DOMContentLoaded', () => {
-            const bgMusic = document.getElementById('bgMusic');
-            const musicBtn = document.getElementById('musicBtn');
-
-            function toggleMusic() {
-                if (bgMusic.paused) {
-                    bgMusic.play().then(() => {
-                        musicBtn.innerHTML = '🔊';
-                    }).catch(err => console.log("Автоплей заблокирован"));
-                } else {
-                    bgMusic.pause();
-                    musicBtn.innerHTML = '🔇';
+                const yestTemp = Math.round(data.hourly.temperature_2m[hourIdx]);
+                const tempDiff = Math.round(cur.temperature_2m) - yestTemp;
+                const compareEl = document.getElementById("compareFeelsLike");
+                if (compareEl) {
+                    if (tempDiff > 0) {
+                        compareEl.textContent = `Сегодня теплее на ${tempDiff}°`;
+                        compareEl.style.color = "#FF4500";
+                    } else if (tempDiff < 0) {
+                        compareEl.textContent = `Сегодня холоднее на ${Math.abs(tempDiff)}°`;
+                        compareEl.style.color = "#1E90FF";
+                    } else {
+                        compareEl.textContent = `Сегодня температура такая же, как вчера`;
+                        compareEl.style.color = "inherit";
+                    }
+                    compareEl.style.fontWeight = "bold";
                 }
+
+                const wind = Math.round(cur.wind_speed_10m * 0.4 * 10) / 10;
+                const press = Math.round(cur.surface_pressure * 0.750062);
+                const precipitationInfo = getPrecipitationText(data.hourly, todayIdx);
+
+                const extra = document.getElementById("weatherCurrentExtra");
+                if (extra) {
+                    extra.innerHTML = `
+                Ветер: ${wind} м/с, ${WindDir(cur.wind_direction_10m)}<br>
+                Давление: ${press} мм рт. ст.<br>
+                Влажность: ${cur.relative_humidity_2m}% | Осадки: ${cur.precipitation} мм<br>
+                <b style="color: #007BFF;">${precipitationInfo}</b><br>
+                Макс. сегодня: ${Math.round(data.daily.temperature_2m_max[1])}°
+            `;
+                    if (precipitationInfo.includes(":00")) {
+                        const bTag = extra.querySelector('b');
+                        if (bTag) {
+                            const isNight = new Date().getHours() >= 22 || new Date().getHours() < 5;
+                            bTag.style.color = isNight ? "#33ccff" : "#003366";
+                            bTag.style.textShadow = isNight ? "1px 1px 3px rgba(0, 0, 0, 0.9)" : "none";
+                        }
+                    } if (precipitationInfo.includes(":00")) {
+                        const bTag = extra.querySelector('b');
+                        if (bTag) {
+                            const isNight = new Date().getHours() >= 22 || new Date().getHours() < 5;
+                            bTag.style.color = isNight ? "#33ccff" : "#003366";
+                            bTag.style.textShadow = isNight ? "1px 1px 3px rgba(0, 0, 0, 0.9)" : "none";
+                        }
+                    }
+                }
+
+                if (data.daily?.sunrise?.[1] && data.daily?.sunset?.[1]) {
+                    const sunriseTime = data.daily.sunrise[1].split('T')[1];
+                    const sunsetTime = data.daily.sunset[1].split('T')[1];
+
+                    document.getElementById('sunriseTime').innerText = sunriseTime;
+                    document.getElementById('sunsetTime').innerText = sunsetTime;
+
+                    const currentStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+                    const phaseText = getSunPhaseAndCompass(currentStr, sunriseTime, sunsetTime);
+                    const phaseEl = document.getElementById('sunPhaseDisplay');
+                    if (phaseEl) phaseEl.innerText = phaseText;
+
+                    const timerEl = document.getElementById('timeUntilNext');
+                    if (timerEl) timerEl.innerText = getTimeUntilNextEvent(currentStr, sunriseTime, sunsetTime);
+                }
+
+                const adviceEl = document.getElementById("weatherAdvice");
+                if (adviceEl) {
+                    const t = Math.round(cur.temperature_2m);
+                    const code = cur.weather_code;
+                    let advice = "";
+
+                    adviceEl.style.fontWeight = "800";
+                    adviceEl.style.fontSize = "1.2rem";
+                    adviceEl.style.textShadow = "2px 2px 4px rgba(0,0,0,0.8), -1px -1px 0 #000";
+
+                    if (code >= 95) {
+                        advice = "⚡ Гроза! Лучше остаться дома.";
+                        adviceEl.style.color = "#ff4d4d";
+                    } else if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) {
+                        advice = "☔ Идет дождь, возьми зонтик!";
+                        adviceEl.style.color = "#4db8ff";
+                    } else if ([71, 73, 75, 85, 86].includes(code)) {
+                        advice = "🌨️ Снегопад! Одевайся теплее.";
+                        adviceEl.style.color = "#ffffff";
+                    } else {
+                        if (t < -15) {
+                            advice = "❄️ Сильный мороз! Надень теплую куртку и шапку.";
+                            adviceEl.style.color = "#33ccff";
+                        } else if (t < 5) {
+                            advice = "🧥 Холодно, не забудь куртку и шапку.";
+                            adviceEl.style.color = "#00ffff";
+                        } else if (t < 18) {
+                            advice = "🍃 Прохладно, накинь кофту или ветровку.";
+                            adviceEl.style.color = "#ff9933";
+                        } else if (t < 27) {
+                            advice = "👕 Тепло! Идеальная погода для футболки.";
+                            adviceEl.style.color = "#FFFF00";
+                        } else {
+                            advice = "🥵 Жарко! Пей больше воды и будь в тени.";
+                            adviceEl.style.color = "#ff3300";
+                        }
+                    }
+                    adviceEl.textContent = advice;
+                }
+
+                const hourlyContainer = document.getElementById("weatherHourlyContainer");
+                if (hourlyContainer) {
+                    hourlyContainer.innerHTML = "";
+                    for (let i = todayIdx; i < todayIdx + 24 && i < data.hourly.time.length; i++) {
+                        const t = new Date(data.hourly.time[i]);
+                        const card = document.createElement("div");
+                        card.className = "weather-hour-card";
+                        card.innerHTML = `
+                    <div class="weather-hour-time">${String(t.getHours()).padStart(2, "0")}:00</div>
+                    <div class="weather-hour-icon">${Icon(data.hourly.weather_code[i], data.hourly.is_day[i])}</div>
+                    <div class="weather-hour-temp">${Math.round(data.hourly.temperature_2m[i])}°</div>
+                    <div class="weather-hour-meta">💧 ${data.hourly.precipitation_probability[i] || 0}%</div>
+                `;
+                        hourlyContainer.appendChild(card);
+                    }
+                }
+
+                const sevenContainer = document.getElementById("weatherSevenDaysContainer");
+                if (sevenContainer && data.daily) {
+                    sevenContainer.innerHTML = "";
+                    const daily = data.daily;
+                    const WEEKDAYS_SHORT = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+                    for (let i = 1; i < daily.time.length; i++) {
+                        const date = new Date(daily.time[i]);
+                        const dayLabel = i === 1 ? "Сегодня" : WEEKDAYS_SHORT[date.getDay()];
+                        const card = document.createElement("div");
+                        card.className = "weather-hour-card";
+                        card.innerHTML = `
+                    <div class="weather-hour-time">${dayLabel}</div>
+                    <div class="weather-hour-icon">${Icon(daily.weather_code[i], 1)}</div>
+                    <div class="weather-hour-temp">${Math.round(daily.temperature_2m_max[i])}°</div>
+                    <div class="weather-hour-meta">${Math.round(daily.temperature_2m_min[i])}°</div>
+                `;
+                        sevenContainer.appendChild(card);
+                    }
+                }
+
+                loadLastYearWeather(lat, lon, cur.temperature_2m);
+            } catch (e) {
+                console.error("Ошибка загрузки погоды:", e);
             }
+        }
 
-            musicBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleMusic();
+        const weatherCitySelect = document.querySelector("#weatherCitySelect");
+        if (weatherCitySelect) {
+            weatherCitySelect.innerHTML = "";
+            Object.keys(cityRegistry).forEach(cityName => {
+                const opt = document.createElement("option");
+                opt.value = cityName;
+                opt.textContent = cityName;
+                weatherCitySelect.appendChild(opt);
             });
+            weatherCitySelect.addEventListener("change", (e) => {
+                const c = cityRegistry[e.target.value];
+                if (c) loadWeather(c.lat, c.lon);
+            });
+            weatherCitySelect.value = "Куртамыш";
+            loadWeather(cityRegistry["Куртамыш"].lat, cityRegistry["Куртамыш"].lon);
+        }
+
+        document.getElementById("hour-prev")?.addEventListener("click", () => {
+            document.getElementById("weatherHourlyContainer")?.scrollBy({ left: -200, behavior: "smooth" });
         });
-
-        const updateArrows = () => {
-            const s = document.getElementById("weatherHourlyContainer");
-            const p = document.getElementById("hour-prev");
-            const n = document.getElementById("hour-next");
-
-            if (!s || !p || !n) return;
-
-            const { scrollLeft, scrollWidth, clientWidth } = s;
-
-            const isAtStart = scrollLeft <= 2;
-            p.style.opacity = isAtStart ? "0" : "1";
-            p.style.pointerEvents = isAtStart ? "none" : "auto";
-            p.style.visibility = "visible";
-
-            const isAtEnd = scrollLeft + clientWidth >= (scrollWidth - 2);
-            n.style.opacity = isAtEnd ? "0" : "1";
-            n.style.pointerEvents = isAtEnd ? "none" : "auto";
-            n.style.visibility = "visible";
-        };
-
-        document.getElementById("weatherHourlyContainer")?.addEventListener("scroll", updateArrows);
-        updateArrows();
+        document.getElementById("hour-next")?.addEventListener("click", () => {
+            document.getElementById("weatherHourlyContainer")?.scrollBy({ left: 200, behavior: "smooth" });
+        });
     </script>
 </body>
 </html>
